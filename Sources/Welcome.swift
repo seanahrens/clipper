@@ -9,14 +9,15 @@ struct WelcomeView: View {
     // creates it before SwiftUI installs its own subclass, which crashes at launch.
     @StateObject private var library = TemplateLibrary.shared
     @State private var recents: [URL] = []
-    @State private var tab: Tab = .templates
+    /// The last tab you chose, kept across launches and reopenings.
+    @AppStorage("WelcomeTab") private var tab: Tab = .templates
     @State private var addingPack = false
     @State private var packLink = ""
     /// The welcome window opens by itself at launch; only then should restored
     /// documents close it. Opened later from the File menu, it stays.
     private static var launchCheckDone = false
 
-    enum Tab: Hashable { case recent, templates, open }
+    enum Tab: String { case recent, templates, open }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -53,7 +54,11 @@ struct WelcomeView: View {
             recents = NSDocumentController.shared.recentDocumentURLs
                 .filter { FileManager.default.fileExists(atPath: $0.path) }
                 .prefix(10).map { $0 }
-            tab = recents.isEmpty ? .templates : .recent
+            if UserDefaults.standard.string(forKey: "WelcomeTab") == nil {
+                tab = recents.isEmpty ? .templates : .recent
+            } else if tab == .recent, recents.isEmpty {
+                tab = .templates
+            }
             if !Self.launchCheckDone {
                 Self.launchCheckDone = true
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {

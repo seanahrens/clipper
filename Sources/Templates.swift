@@ -460,19 +460,56 @@ final class TemplateLibrary: ObservableObject {
         return try? JSONDecoder().decode(Edition.self, from: data)
     }()
 
-    /// Installs the edition's packs the first time this edition runs.
+    /// Installs the edition's packs the first time this edition runs. After an app
+    /// update, a pack shipped inside the app that is newer than the installed copy
+    /// replaces it, so updating the app never leaves you with older templates.
     func seedEdition() {
         guard let ed = Self.edition, let res = Bundle.main.resourceURL else { return }
         var seeded = Set(UserDefaults.standard.stringArray(forKey: "SeededEditionPacks") ?? [])
-        for p in ed.packs where !seeded.contains(p.folder) {
+        for p in ed.packs {
+            let folder = res.appendingPathComponent("Edition/Packs/\(p.folder)")
             do {
-                try installBundled(folder: res.appendingPathComponent("Edition/Packs/\(p.folder)"), source: p.source)
-                seeded.insert(p.folder)
+                if seeded.contains(p.folder) {
+                    try refreshBundled(folder: folder, source: p.source)
+                } else {
+                    try installBundled(folder: folder, source: p.source)
+                    seeded.insert(p.folder)
+                }
             } catch {
                 DebugLog.shared.add("edition pack \(p.folder) failed: \(error.localizedDescription)")
             }
         }
         UserDefaults.standard.set(Array(seeded), forKey: "SeededEditionPacks")
+    }
+
+    /// True the first time this version of the app runs (once per launch).
+    static let isFirstRunOfThisVersion: Bool = {
+        let v = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        defer { UserDefaults.standard.set(v, forKey: "LastRunVersion") }
+        return UserDefaults.standard.string(forKey: "LastRunVersion") != v
+    }()
+
+    /// Replaces an installed edition pack with the app's snapshot when the snapshot
+    /// is strictly newer: it has every installed template at the same or a later
+    /// version, plus at least one new or newer one. Packs you removed, or replaced
+    /// with one from somewhere else, are left alone.
+    func refreshBundled(folder: URL, source: String?) throws {
+        guard let data = try? Data(contentsOf: folder.appendingPathComponent("pack.json")) else { return }
+        let m = try JSONDecoder().decode(PackManifest.self, from: data)
+        try Self.validate(m)
+        guard let pack = packs.first(where: { $0.id == m.id }) else { return }
+        let home = source.flatMap(Self.resolve)
+        let installedHomes = [pack.state.source.flatMap(URL.init(string:)), pack.manifest.source.flatMap(Self.resolve)]
+        guard let home, installedHomes.contains(home) else { return }
+        let old = pack.manifest
+        let newer = m.templates.contains { e in old.templates.first { $0.file == e.file }.map { e.version > $0.version } ?? true }
+        let keepsAll = old.templates.allSatisfy { o in m.templates.contains { $0.file == o.file && $0.version >= o.version } }
+        guard newer, keepsAll else { return }
+        var files: [String: Data] = [:]
+        for e in m.templates { files[e.file] = try Data(contentsOf: folder.appendingPathComponent(e.file)) }
+        var state = pack.state
+        let changed = try write(m, files: files, state: &state, previous: old)
+        DebugLog.shared.add("edition pack \(m.id) refreshed from the app: \(changed)")
     }
 
     // MARK: Links
