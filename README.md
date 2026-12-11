@@ -2,6 +2,8 @@
 
 A Mac app for writing applications that counts the characters or words in every answer as you type, marks which answers are done, and keeps every version of your work.
 
+![A Project Tailwind application in Clipper, partly filled in, with live character counts and a progress panel](docs/tailwind-application.jpg)
+
 ## Clipper for AI Safety
 
 The AI Safety edition opens with 25 forms from AI safety funders and programs ready to go, from
@@ -10,6 +12,8 @@ the form's questions and limits in order, so you pick a template and start writi
 revises a form, your copy updates and points out what's different.
 
 **[Download Clipper for AI Safety](https://github.com/seanahrens/clipper/releases/latest/download/Clipper-AI-Safety.zip)** · free, for macOS 15 or later
+
+![The welcome window listing the AI Safety Applications templates](docs/welcome-window.jpg)
 
 ### Included applications
 
