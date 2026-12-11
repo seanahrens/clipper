@@ -749,9 +749,18 @@ struct SectionRow: View {
     private var details: some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(alignment: .firstTextBaseline) {
-                Text(section.sidebarTitle.isEmpty ? "Untitled" : section.sidebarTitle)
-                    .font(AppFont.ui(12, isCurrent ? .semibold : .regular))
+                // The bold version is laid out (invisibly) in every row, so highlighting a
+                // row can never make its title wrap differently and shift the list.
+                let title = section.sidebarTitle.isEmpty ? "Untitled" : section.sidebarTitle
+                Text(title)
+                    .font(AppFont.ui(12, .semibold))
                     .lineLimit(3)
+                    .hidden()
+                    .overlay(alignment: .topLeading) {
+                        Text(title)
+                            .font(AppFont.ui(12, isCurrent ? .semibold : .regular))
+                            .lineLimit(3)
+                    }
                 Spacer(minLength: 4)
             }
             if let r = section.ratio {
@@ -1091,14 +1100,19 @@ struct EditorView: NSViewRepresentable {
         @objc func didScroll() {
             guard Date().timeIntervalSince(lastCaretMove) > 0.4,
                   let tv = textView, let lm = tv.layoutManager, let tc = tv.textContainer,
-                  let clip = tv.enclosingScrollView?.contentView else { return }
-            let visible = tv.visibleRect
-            let maxScroll = max(0, clip.documentRect.height - clip.bounds.height)
-            let remaining = max(0, clip.documentRect.maxY - clip.documentVisibleRect.maxY)
-            let span = min(visible.height, maxScroll)
+                  let scroll = tv.enclosingScrollView else { return }
+            // What you can actually see: below the toolbar, which the editor scrolls under.
+            let top = tv.visibleRect.minY + scroll.contentInsets.top
+            let height = max(1, tv.visibleRect.maxY - top)
+            // Measured from the laid-out text itself, so it matches what's on screen.
+            let origin = tv.textContainerOrigin
+            let textBottom = lm.usedRect(for: tc).maxY + origin.y
+            let remaining = max(0, textBottom - (top + height))    // text still below the window
+            let scrollable = max(0, textBottom - height)            // how far the text can scroll
+            let span = min(height, scrollable)
             let endProgress = span > 0 ? 1 - min(1, remaining / span) : 0
             let fraction = 1.0 / 3 + (0.97 - 1.0 / 3) * endProgress
-            let probe = NSPoint(x: EditorView.inset.width, y: visible.minY + visible.height * fraction)
+            let probe = NSPoint(x: EditorView.inset.width, y: top + height * fraction - origin.y)
             let glyph = lm.glyphIndex(for: probe, in: tc)
             let loc = lm.characterIndexForGlyph(at: glyph)
             let id = tv.sections.last(where: { $0.headingRange.location <= loc })?.id ?? tv.sections.first?.id
