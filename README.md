@@ -5,6 +5,42 @@ Put each question on the form in a heading, write your answers underneath, and C
 keeps a live character or word count for every question, tracks which answers are finished,
 and keeps every version of your work.
 
+## Applying for AI safety funding or programs?
+
+**[Clipper for AI Safety](https://github.com/seanahrens/clipper/releases/latest/download/Clipper-AI-Safety.zip)**
+comes with 25 application forms already set up: every question and every character or word limit
+from the real form, in order, ready for your answers. Templates are kept up to date when the forms
+change, and each one shows how long ago it was copied from the form.
+
+**Funding**
+- Coefficient Giving: Project Tailwind funding proposal
+- BlueDot Impact: Rapid Grants, Seed Grants, Career Transition Grants, Short Timelines Orientation Fund
+- EA Funds: Transformative AI Fund
+- Survival and Flourishing Fund
+- Lightcone Commons
+- Manifund (including the Sunlight Fund)
+- Mozilla Fellowship 2027 (letter of intent)
+
+**Founder residencies**
+- Atlas Ignota: Founder in Residence
+- GovAI: Entrepreneur in Residence
+- Forethought: Founders Fellowship
+- Catalyze Impact: Incubator
+
+**Programs and investors**
+- Swan Fellows
+- AI Security Bootcamp
+- Fifty Years: 5050
+- Safe AI Fund (SAIF)
+- Y Combinator
+
+**Sign up for the next round** (interest forms while applications are closed)
+- BlueDot Incubator Week · Constellation Founders Residency · Astra Fellowship ·
+  Generator Residency · ERA:AI Fellowship · Mox Surplus
+
+The list comes from the programs and funders on [safetyfounders.guide](https://safetyfounders.guide).
+Missing one? Any form can be turned into a template in a minute (see **How it works** below).
+
 ## Download
 
 | | |
