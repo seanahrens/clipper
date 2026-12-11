@@ -214,6 +214,7 @@ struct ContentView: View {
     @State private var window: NSWindow?
     @State private var lastTitle: String?
     @State private var copied = false
+    @State private var renameWork: DispatchWorkItem?
     @Environment(\.openWindow) private var openWindow
 
     private let placeholder = """
@@ -286,7 +287,7 @@ struct ContentView: View {
             .focusedSceneValue(\.panelMode, $panelMode)
             .background(WindowAccessor(window: $window))
             .onAppear { history.documentURL = fileURL }
-            .onChange(of: document.text) { _, _ in nameFromTitle() }
+            .onChange(of: document.text) { _, _ in nameFromTitle(); scheduleRename() }
             .onChange(of: window) { _, _ in nameFromTitle() }
             .onChange(of: fileURL) { _, url in history.documentURL = url }
             .onChange(of: panelMode) { _, mode in
@@ -343,6 +344,52 @@ extension ContentView {
     }
 
     /// Records that you've seen the new version: bumps the version in the document's first line.
+    /// A saved file is renamed to match its title line, a couple of seconds after you stop
+    /// typing, so the name doesn't churn mid-word. Skipped if another file already has that name.
+    func scheduleRename() {
+        renameWork?.cancel()
+        let work = DispatchWorkItem { renameToTitle() }
+        renameWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: work)
+    }
+
+    func renameToTitle() {
+        guard let window, let doc = NSDocumentController.shared.document(for: window),
+              let old = doc.fileURL, old.isFileURL,
+              let title = Parser.documentTitle(document.text) else { return }
+        let ext = old.pathExtension.isEmpty ? "md" : old.pathExtension
+        let new = old.deletingLastPathComponent().appendingPathComponent(title).appendingPathExtension(ext)
+        guard new.lastPathComponent != old.lastPathComponent else { return }
+        let fm = FileManager.default
+        if fm.fileExists(atPath: new.path) {
+            // Allowed only when it's this same file (a change of capitals on a case-insensitive disk).
+            let a = try? old.resourceValues(forKeys: [.fileResourceIdentifierKey]).fileResourceIdentifier
+            let b = try? new.resourceValues(forKeys: [.fileResourceIdentifierKey]).fileResourceIdentifier
+            guard let a, let b, a.isEqual(b) else { return }
+        }
+        Self.carryOver(from: old, to: new)
+        doc.move(to: new) { error in
+            DebugLog.shared.add("rename \(old.lastPathComponent) -> \(new.lastPathComponent): \(error.map { "\($0)" } ?? "ok")")
+            guard error != nil else { return }
+            DispatchQueue.main.async { Self.carryOver(from: new, to: old) } // undo
+        }
+    }
+
+    /// Keeps a renamed file's save history and collapsed sections.
+    static func carryOver(from old: URL, to new: URL) {
+        let fm = FileManager.default
+        let oldHistory = History.folder(for: old), newHistory = History.folder(for: new)
+        if fm.fileExists(atPath: oldHistory.path), !fm.fileExists(atPath: newHistory.path) {
+            try? fm.moveItem(at: oldHistory, to: newHistory)
+        }
+        let key = "CollapsedSections"
+        if var all = UserDefaults.standard.dictionary(forKey: key) as? [String: [String]],
+           let v = all.removeValue(forKey: old.resolvingSymlinksInPath().path) {
+            all[new.resolvingSymlinksInPath().path] = v
+            UserDefaults.standard.set(all, forKey: key)
+        }
+    }
+
     /// Copies the whole document, minus the hidden template marker line.
     func copyAll() {
         var text = document.text
@@ -357,7 +404,7 @@ extension ContentView {
     }
 
     /// Until it's saved, a document is named after its title line, and the name follows edits.
-    /// That name is also what the Save dialog suggests. Saved files keep their file name.
+    /// That name is also what the Save dialog suggests. Saved files are renamed instead (below).
     func nameFromTitle() {
         guard fileURL == nil, let window,
               let doc = NSDocumentController.shared.document(for: window), doc.fileURL == nil else { return }
@@ -395,7 +442,7 @@ struct SectionListView: View {
     @State private var collapsed: Set<String> = []
 
     private static let collapsedKey = "CollapsedSections"
-    private var storageKey: String? { fileURL?.standardizedFileURL.path }
+    private var storageKey: String? { fileURL?.resolvingSymlinksInPath().path }
 
     private func loadCollapsed() {
         guard let k = storageKey,

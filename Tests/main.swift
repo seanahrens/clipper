@@ -108,7 +108,8 @@ MainActor.assumeIsolated {
           && TemplateLibrary.webURL("clipper://add-pack") == nil && TemplateLibrary.webURL("javascript:alert(1)") == nil, "only web links open")
 }
 check(TemplateMarker.find(in: "<!-- applicata-template: ai-safety/tailwind v2 -->\n# A\n")?.0.version == 2, "old applicata marker still recognized")
-check(Parser.documentTitle("# Sean's Project Tailwind: Funding Proposal\nOnly three…\n# To Do\n") == "Sean's Project Tailwind: Funding Proposal", "title from first heading")
-check(Parser.documentTitle("<!-- clipper-template: ai-safety/tailwind v1 -->\nProject Tailwind: Funding Proposal\n\nQuestions…\n# About you\n") == "Project Tailwind: Funding Proposal", "title skips marker, plain first line")
+check(Parser.documentTitle("# Sean's Project Tailwind: Funding Proposal\nOnly three…\n# To Do\n") == "Sean's Project Tailwind - Funding Proposal", "title from first heading, colon made file-safe")
+check(Parser.documentTitle("<!-- clipper-template: ai-safety/tailwind v1 -->\nProject Tailwind: Funding Proposal\n\nQuestions…\n# About you\n") == "Project Tailwind - Funding Proposal", "title skips marker, plain first line")
 check(Parser.documentTitle("\n\n") == nil && Parser.documentTitle(String(repeating: "word ", count: 30)) == nil, "no title for empty doc or long paragraph")
 check(Parser.documentTitle("# A/B test plan\n") == "A-B test plan", "slash made file-safe")
+check(Parser.documentTitle("# .hidden\n") == "hidden", "no hidden-file names")

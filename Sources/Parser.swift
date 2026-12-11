@@ -119,14 +119,19 @@ struct ParsedDocument {
 
 enum Parser {
     /// The application's name: its first line of text (skipping blank lines and the
-    /// template marker), with any leading #s removed. Used to name unsaved documents.
+    /// template marker), with any leading #s removed. Documents are named after it.
     static func documentTitle(_ text: String) -> String? {
         for raw in text.split(separator: "\n", omittingEmptySubsequences: false).prefix(40) {
             let line = raw.trimmingCharacters(in: .whitespaces)
             if line.isEmpty || line.hasPrefix("<!--") { continue }
             let isHeading = line.hasPrefix("#")
             var title = line.drop { $0 == "#" }.trimmingCharacters(in: .whitespaces)
+            // Safe as a file name: no slashes, no colons (Finder shows them as slashes), no leading dot.
             title = title.replacingOccurrences(of: "/", with: "-")
+                .replacingOccurrences(of: ": ", with: " - ")
+                .replacingOccurrences(of: ":", with: "-")
+            while title.hasPrefix(".") { title.removeFirst() }
+            title = title.trimmingCharacters(in: .whitespaces)
             // A long first paragraph isn't a title.
             guard !title.isEmpty, isHeading || title.count <= 80 else { return nil }
             return title.count > 80 ? String(title.prefix(80)).trimmingCharacters(in: .whitespaces) + "…" : title

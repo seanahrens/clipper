@@ -4,8 +4,9 @@ dist/
 
 # Personal documents (never commit your own applications)
 *.pdf
-Project Tailwind Funding Proposal.md
-sample.md
+# Any document at the top level (they rename themselves after their title); README stays
+/*.md
+!/README.md
 
 .DS_Store
 

@@ -44,7 +44,8 @@ enum History {
 
     static func folder(for url: URL) -> URL {
         let name = url.deletingPathExtension().lastPathComponent
-        return root.appendingPathComponent("\(name) (\(id(for: url.standardizedFileURL.path)))", isDirectory: true)
+        // Resolve symlinks so /tmp/x and /private/tmp/x share one history.
+        return root.appendingPathComponent("\(name) (\(id(for: url.resolvingSymlinksInPath().path)))", isDirectory: true)
     }
 
     /// Saves a copy of `text` unless it matches the latest copy, or (unless `force`)
