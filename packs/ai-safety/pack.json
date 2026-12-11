@@ -3,6 +3,7 @@
   "name": "AI Safety Applications",
   "description": "Application forms for AI safety funding and programs, with every question and character limit ready to fill in.",
   "homepage": "https://github.com/seanahrens/clipper/tree/main/packs/ai-safety",
+  "source": "github.com/seanahrens/clipper/packs/ai-safety",
   "templates": [
     {
       "file": "tailwind.md",

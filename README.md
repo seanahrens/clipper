@@ -14,17 +14,8 @@ and keeps every version of your work.
 
 Needs macOS 15 (Sequoia) or later. Works on Apple silicon and Intel Macs.
 
-### Opening it the first time
-
-Clipper isn't yet signed with an Apple Developer ID, so macOS asks you to confirm the
-first time:
-
-1. Unzip the download and drag **Clipper** into your **Applications** folder.
-2. Double-click it. macOS says it can't verify the developer: click **Done**.
-3. Open **System Settings › Privacy & Security**, scroll down to the message about
-   Clipper, and click **Open Anyway**. Confirm with your password.
-
-You only do this once. After that it opens like any other app.
+To install, unzip the download and drag **Clipper** into your **Applications** folder.
+It's signed and notarized by Apple, so it opens with a normal double-click.
 
 ### Already have Clipper? Add the AI Safety pack
 
@@ -50,6 +41,8 @@ I've spent five years building tools for researchers...
 - Mark unfinished work: text starting with `??` needs a final review (orange), text starting
   with `!!` is a work in progress (red). Answers with final text get a green check, and draft
   text alongside a final answer isn't counted.
+- A document is named after its first line, and the file renames itself when you change it.
+- **Copy All** in the toolbar copies the whole application, ready to paste into the real form.
 - Everything is a plain Markdown file you own. Every change is saved automatically, and a
   History panel keeps a copy of every version.
 - **Help › Clipper Help** explains everything, including a prompt you can give ChatGPT,
@@ -102,7 +95,8 @@ Suggestions for the AI Safety pack are welcome: open an issue or a pull request 
 ```bash
 ./build.sh                     # build/Clipper.app
 EDITION=ai-safety ./build.sh   # build/ai-safety/Clipper.app
-./install.sh                   # copy build/Clipper.app to /Applications
+./install.sh                   # install to /Applications (asks before restarting a running Clipper)
+./release.sh                   # signed, notarized dist/Clipper.zip and dist/Clipper-AI-Safety.zip
 ```
 
 An edition is the standard app plus `editions/<name>.json`, which names packs from `packs/` to
