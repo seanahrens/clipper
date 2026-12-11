@@ -1,0 +1,1013 @@
+import SwiftUI
+import AppKit
+import UniformTypeIdentifiers
+
+// MARK: - Font
+
+/// Merriweather, bundled in Contents/Resources/Fonts (see ATSApplicationFontsPath in Info.plist).
+enum AppFont {
+    static let family = "Merriweather"
+
+    static func ns(_ size: CGFloat, _ weight: NSFont.Weight = .regular) -> NSFont {
+        let descriptor = NSFontDescriptor(fontAttributes: [
+            .family: family,
+            .traits: [NSFontDescriptor.TraitKey.weight: weight],
+        ])
+        if let font = NSFont(descriptor: descriptor, size: size), font.familyName == family { return font }
+        return .systemFont(ofSize: size, weight: weight)
+    }
+
+    static func ui(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
+        .custom(family, size: size).weight(weight)
+    }
+}
+
+// MARK: - Document
+
+extension UTType {
+    static let markdownDoc = UTType(importedAs: "net.daringfireball.markdown", conformingTo: .plainText)
+}
+
+struct MarkdownDocument: FileDocument {
+    static var readableContentTypes: [UTType] { [.markdownDoc, .plainText] }
+    static var writableContentTypes: [UTType] { [.markdownDoc] }
+
+    var text: String
+
+    init(text: String = "") { self.text = text }
+
+    init(configuration: ReadConfiguration) throws {
+        guard let data = configuration.file.regularFileContents else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        text = String(decoding: data, as: UTF8.self)
+    }
+
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: Data(text.utf8))
+    }
+}
+
+// MARK: - App
+
+/// Saves edited documents when the app goes to the background or quits,
+/// on top of the save that runs shortly after each edit.
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    static func save(_ doc: NSDocument) {
+        // Untitled documents have nowhere to go yet; File > Save asks for a place.
+        guard doc.fileURL != nil else { return }
+        DebugLog.shared.add("autosave \(doc.fileURL?.lastPathComponent ?? "-")")
+        doc.save(nil)
+        rememberFolder(of: doc.fileURL)
+    }
+
+    /// Posted when the app goes to the background or quits: editors with unsaved typing save right away.
+    static let flushNotification = Notification.Name("ApplicataFlushSaves")
+
+    // MARK: Open/Save panels start in the folder of the last file you worked on.
+    private static let lastFolderKey = "LastDocumentFolder"
+
+    static func rememberFolder(of url: URL?) {
+        guard let url, url.isFileURL else { return }
+        let dir = url.deletingLastPathComponent().path
+        UserDefaults.standard.set(dir, forKey: lastFolderKey)
+        // The key AppKit's open and save panels read for their starting folder.
+        UserDefaults.standard.set((dir as NSString).abbreviatingWithTildeInPath, forKey: "NSNavLastRootDirectory")
+    }
+
+    /// The welcome window replaces the launch-time Open panel and blank window.
+    func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool { false }
+
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        // applicata://add-pack?source=… links (handled here so SwiftUI doesn't open a window for them).
+        NSAppleEventManager.shared().setEventHandler(
+            self, andSelector: #selector(handleURLEvent(_:reply:)),
+            forEventClass: AEEventClass(kInternetEventClass), andEventID: AEEventID(kAEGetURL))
+        UserDefaults.standard.set(false, forKey: "NSShowAppCentricOpenPanelInsteadOfUntitledFile")
+        DebugLog.installClickMonitor()
+        if let dir = UserDefaults.standard.string(forKey: Self.lastFolderKey),
+           FileManager.default.fileExists(atPath: dir) {
+            UserDefaults.standard.set((dir as NSString).abbreviatingWithTildeInPath, forKey: "NSNavLastRootDirectory")
+        }
+        // Whenever a document window comes to the front, remember its folder.
+        NotificationCenter.default.addObserver(
+            forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main
+        ) { note in
+            guard let window = note.object as? NSWindow,
+                  let doc = NSDocumentController.shared.document(for: window) else { return }
+            Self.rememberFolder(of: doc.fileURL)
+            History.snapshotFile(at: doc.fileURL) // the file as it was when you opened it
+        }
+    }
+
+    @objc func handleURLEvent(_ event: NSAppleEventDescriptor, reply: NSAppleEventDescriptor) {
+        guard let s = event.paramDescriptor(forKeyword: keyDirectObject)?.stringValue,
+              let url = URL(string: s) else { return }
+        Task { @MainActor in TemplateLibrary.shared.handle(link: url) }
+    }
+
+    private var updateTimer: Timer?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        Task { @MainActor in
+            let lib = TemplateLibrary.shared
+            lib.seedEdition()
+            await lib.checkForUpdates()
+        }
+        updateTimer = Timer.scheduledTimer(withTimeInterval: 1800, repeats: true) { _ in
+            Task { @MainActor in await TemplateLibrary.shared.checkForUpdates() }
+        }
+    }
+
+    func applicationWillResignActive(_ notification: Notification) {
+        NotificationCenter.default.post(name: Self.flushNotification, object: nil)
+    }
+    func applicationWillTerminate(_ notification: Notification) {
+        NotificationCenter.default.post(name: Self.flushNotification, object: nil)
+    }
+}
+
+@main
+struct ApplicataApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+
+    var body: some Scene {
+        DocumentGroup(newDocument: MarkdownDocument()) { file in
+            ContentView(document: file.$document, fileURL: file.fileURL)
+        }
+        .defaultSize(width: 1000, height: 720)
+        .commands {
+            HistoryCommands()
+            CommandGroup(after: .saveItem) { SaveAsTemplateMenuItem() }
+            CommandGroup(replacing: .help) {
+                HelpMenuItem()
+            }
+            CommandGroup(after: .help) {
+                Button("Report Cursor Bug") { DebugLog.reportBug() }
+                    .keyboardShortcut("b", modifiers: [.command, .shift])
+            }
+        }
+
+        Window("Applicata Help", id: "help") {
+            HelpView()
+        }
+        .defaultSize(width: 860, height: 600)
+
+        // Shown at launch instead of an Open panel (documents must stay the first scene).
+        Window("Welcome to Applicata", id: "welcome") {
+            WelcomeView()
+        }
+        .windowResizability(.contentSize)
+        .windowStyle(.hiddenTitleBar)
+        .defaultPosition(.center)
+        .defaultLaunchBehavior(.presented)
+        .commands {
+            CommandGroup(after: .newItem) {
+                WelcomeMenuItem()
+            }
+        }
+    }
+}
+
+// MARK: - Main view
+
+struct ContentView: View {
+    @Binding var document: MarkdownDocument
+    let fileURL: URL?
+    @AppStorage("questionLevel") private var levelMode = 0
+    @AppStorage("showSections") private var showInspector = true
+    @State private var jumpTo: Int?
+    @State private var cursor = 0
+    @State private var panelMode: PanelMode = .sections
+    @StateObject private var history = HistoryStore()
+    @State private var preview: Snapshot?
+    @State private var restoreText: String?
+    @ObservedObject private var library = TemplateLibrary.shared
+    @State private var showTemplateChanges = false
+    @Environment(\.openWindow) private var openWindow
+
+    private let placeholder = """
+    # Why do you want this role? (1000 chars)
+    ### Subheadings like this one aren't counted
+    Write your answer here. Everything until the next heading is counted live.
+
+    # Next question (150 words)
+    """
+
+    var body: some View {
+        let parsed = Parser.parse(document.text, mode: levelMode)
+        let templateUpdate = newerTemplate()
+        EditorView(text: $document.text, levelMode: levelMode, jumpTo: $jumpTo, cursor: $cursor,
+                   restoreText: $restoreText)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if let (marker, item) = templateUpdate, preview == nil {
+                    TemplateUpdateBanner(item: item, onShow: { showTemplateChanges = true },
+                                         onReviewed: { markReviewed(marker, item) })
+                }
+            }
+            .sheet(isPresented: $showTemplateChanges) {
+                if let (marker, item) = templateUpdate {
+                    TemplateChangesSheet(document: document.text, item: item,
+                                         onReviewed: { markReviewed(marker, item); showTemplateChanges = false },
+                                         onClose: { showTemplateChanges = false })
+                }
+            }
+            .focusedSceneValue(\.documentText, $document.text)
+            .overlay {
+                if let snap = preview {
+                    VersionPreview(snapshot: snap, text: history.text(of: snap),
+                                   onRestore: { restore(snap) },
+                                   onClose: { preview = nil })
+                }
+            }
+            .overlay(alignment: .topLeading) {
+                if document.text.isEmpty && preview == nil {
+                    Text(placeholder)
+                        .font(AppFont.ui(15))
+                        .foregroundStyle(.tertiary)
+                        .padding(.leading, EditorView.inset.width + 5)
+                        .padding(.top, EditorView.inset.height)
+                        .allowsHitTesting(false)
+                }
+            }
+            .frame(minWidth: 420, minHeight: 300)
+            .font(AppFont.ui(13))
+            .inspector(isPresented: $showInspector) {
+                VStack(spacing: 0) {
+                    Picker("Panel", selection: $panelMode) {
+                        Text("Sections").tag(PanelMode.sections)
+                        Text("History").tag(PanelMode.history)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    Divider()
+                    switch panelMode {
+                    case .sections:
+                        SectionListView(parsed: parsed, cursor: cursor, jumpTo: $jumpTo, fileURL: fileURL)
+                    case .history:
+                        HistoryPanel(store: history, preview: $preview,
+                                     currentLength: document.text.count, hasFile: fileURL != nil)
+                    }
+                }
+                .inspectorColumnWidth(min: 220, ideal: 290, max: 440)
+            }
+            .focusedSceneValue(\.panelMode, $panelMode)
+            .onAppear { history.documentURL = fileURL }
+            .onChange(of: fileURL) { _, url in history.documentURL = url }
+            .onChange(of: panelMode) { _, mode in
+                if mode == .history { showInspector = true; history.reload() } else { preview = nil }
+            }
+            .onChange(of: showInspector) { _, shown in if !shown { preview = nil } }
+            .toolbar {
+                ToolbarItem {
+                    Picker("Questions", selection: $levelMode) {
+                        Text("Questions: Auto").tag(0)
+                        ForEach(1...6, id: \.self) { n in
+                            Text("Questions: " + String(repeating: "#", count: n)).tag(n)
+                        }
+                    }
+                    .help("Which heading level marks a question. Deeper headings are subheadings and aren't counted.")
+                }
+                ToolbarItem {
+                    Button { openWindow(id: "help") } label: {
+                        Label("Help", systemImage: "questionmark.circle")
+                    }
+                    .help("How Applicata works")
+                }
+                ToolbarItem {
+                    Button {
+                        panelMode = panelMode == .history ? .sections : .history
+                    } label: {
+                        Label("History", systemImage: "clock.arrow.circlepath")
+                    }
+                    .help("Save history: browse and restore earlier versions")
+                }
+                ToolbarItem {
+                    Button { showInspector.toggle() } label: {
+                        Label("Sections", systemImage: "sidebar.right")
+                    }
+                    .help("Show or hide the section counts")
+                }
+            }
+    }
+}
+
+extension ContentView {
+    /// The template this document came from, if a newer version has been installed since.
+    func newerTemplate() -> (TemplateMarker, TemplateItem)? {
+        guard let (m, _) = TemplateMarker.find(in: document.text),
+              let item = library.current(for: m), let v = item.entry?.version, v > m.version else { return nil }
+        return (m, item)
+    }
+
+    /// Records that you've seen the new version: bumps the version in the document's first line.
+    func markReviewed(_ marker: TemplateMarker, _ item: TemplateItem) {
+        guard let (_, r) = TemplateMarker.find(in: document.text), let v = item.entry?.version else { return }
+        let line = TemplateMarker(pack: marker.pack, template: marker.template, version: v).line
+        restoreText = (document.text as NSString).replacingCharacters(in: r, with: line)
+    }
+
+    /// Puts an old version back. The current text goes into history first,
+    /// and the change is a normal edit, so ⌘Z undoes it.
+    func restore(_ snap: Snapshot) {
+        History.snapshot(document.text, for: fileURL, force: true)
+        restoreText = history.text(of: snap)
+        preview = nil
+        panelMode = .sections
+    }
+}
+
+// MARK: - Sidebar
+
+struct SectionListView: View {
+    let parsed: ParsedDocument
+    let cursor: Int
+    @Binding var jumpTo: Int?
+    let fileURL: URL?
+    /// Groups the user has collapsed; everything starts expanded. Saved per file.
+    @State private var collapsed: Set<String> = []
+
+    private static let collapsedKey = "CollapsedSections"
+    private var storageKey: String? { fileURL?.standardizedFileURL.path }
+
+    private func loadCollapsed() {
+        guard let k = storageKey,
+              let all = UserDefaults.standard.dictionary(forKey: Self.collapsedKey) as? [String: [String]] else { return }
+        collapsed = Set(all[k] ?? [])
+    }
+
+    private func saveCollapsed() {
+        guard let k = storageKey else { return }
+        var all = UserDefaults.standard.dictionary(forKey: Self.collapsedKey) as? [String: [String]] ?? [:]
+        all[k] = collapsed.isEmpty ? nil : collapsed.sorted()
+        UserDefaults.standard.set(all, forKey: Self.collapsedKey)
+    }
+
+    private struct Group { let key: String; let title: String?; var sections: [Section] }
+
+    /// Consecutive questions under the same group heading, in document order.
+    private func groups(_ sections: [Section]) -> [Group] {
+        var out: [Group] = []
+        var seen: [String: Int] = [:]
+        for s in sections {
+            let base = s.groupTitle.map { "g:" + $0 } ?? "none"
+            if let last = out.last, s.groupID == last.sections.first?.groupID {
+                out[out.count - 1].sections.append(s)
+            } else {
+                let n = seen[base, default: 0]
+                seen[base] = n + 1
+                out.append(Group(key: n == 0 ? base : "\(base)#\(n)", title: s.groupTitle, sections: [s]))
+            }
+        }
+        return out
+    }
+
+    private func expandedBinding(_ key: String) -> Binding<Bool> {
+        Binding(get: { !collapsed.contains(key) },
+                set: {
+                    if $0 { collapsed.remove(key) } else { collapsed.insert(key) }
+                    saveCollapsed()
+                })
+    }
+
+    @ViewBuilder
+    private func rows(_ sections: [Section], current: Int?) -> some View {
+        ForEach(sections) { s in
+            Button {
+                jumpTo = s.answerEnd
+            } label: {
+                SectionRow(section: s, isCurrent: s.id == current)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .listRowBackground(
+                    s.id == current
+                        ? RoundedRectangle(cornerRadius: 6).fill(Color.accentColor.opacity(0.12))
+                        : nil)
+        }
+    }
+
+    var body: some View {
+        let current = parsed.section(containing: cursor)?.id
+        VStack(spacing: 0) {
+            if !parsed.sections.isEmpty {
+                ProgressHeader(sections: parsed.sections)
+                Divider()
+            }
+            if parsed.sections.isEmpty {
+                ContentUnavailableView(
+                    "No headings yet",
+                    systemImage: "number",
+                    description: Text("Start a line with # to add a question. Text below it is counted until the next heading. Put a limit in the heading, like (500 chars) or (150 words). Wrap an answer in ?? … ?? if it needs review, or !! … !! if it's a work in progress."))
+            } else {
+                List {
+                    ForEach(groups(parsed.sections), id: \.key) { g in
+                        if let title = g.title {
+                            SwiftUI.Section(isExpanded: expandedBinding(g.key)) {
+                                rows(g.sections, current: current)
+                            } header: {
+                                VStack(alignment: .leading, spacing: 8) {
+                                    Divider()
+                                    HStack(alignment: .firstTextBaseline) {
+                                        Text(title.isEmpty ? "Untitled" : title)
+                                            .font(AppFont.ui(15, .heavy))
+                                            .foregroundStyle(.primary)
+                                        Spacer()
+                                        Text("\(g.sections.filter { $0.progress == .done }.count)/\(g.sections.count)")
+                                            .font(AppFont.ui(12, .semibold).monospacedDigit())
+                                            .foregroundStyle(.secondary)
+                                            .padding(.trailing, 10)
+                                    }
+                                }
+                                .padding(.top, 6)
+                                .padding(.bottom, 8)
+                                .contentShape(Rectangle())
+                                .onTapGesture {
+                                    withAnimation { expandedBinding(g.key).wrappedValue.toggle() }
+                                }
+                                .help("Click to collapse or expand")
+                            }
+                        } else {
+                            rows(g.sections, current: current)
+                        }
+                    }
+                }
+                .listStyle(.sidebar)
+                .scrollContentBackground(.hidden)
+            }
+            Divider()
+            HStack {
+                Text("\(parsed.sections.count) section\(parsed.sections.count == 1 ? "" : "s")")
+                Spacer()
+                let limited = parsed.sections.filter(\.hasLimit)
+                let over = limited.filter { $0.status == .over }.count
+                if !limited.isEmpty {
+                    Text(over > 0 ? "\(over) over limit" : "\(limited.count) with limits")
+                        .foregroundStyle(over > 0 ? .red : .secondary)
+                }
+            }
+            .font(AppFont.ui(11))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+        }
+        .onAppear(perform: loadCollapsed)
+        .onChange(of: fileURL) { _, _ in loadCollapsed() }
+    }
+}
+
+struct ProgressHeader: View {
+    let sections: [Section]
+
+    var body: some View {
+        let total = sections.count
+        let count = { (p: Section.Progress) in sections.filter { $0.progress == p }.count }
+        let done = count(.done)
+        let fraction = total == 0 ? 0 : Double(done) / Double(total)
+        VStack(alignment: .leading, spacing: 7) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Progress").font(AppFont.ui(14, .bold))
+                Spacer()
+                Text("\(Int((fraction * 100).rounded()))%")
+                    .font(AppFont.ui(20, .bold).monospacedDigit())
+            }
+            ProgressView(value: fraction).tint(.green)
+            HStack(spacing: 10) {
+                legend(.done, "\(done) done")
+                legend(.review, "\(count(.review)) review")
+                legend(.wip, "\(count(.wip)) WIP")
+                legend(.empty, "\(count(.empty)) empty")
+                if count(.overLimit) > 0 { legend(.overLimit, "\(count(.overLimit)) over") }
+            }
+            .font(AppFont.ui(11))
+            .foregroundStyle(.secondary)
+        }
+        .padding(12)
+        .help("""
+        Checked = answered, not over its limit, and not wrapped.
+        Wrap an answer in ?? … ?? if it needs a final review (orange).
+        Wrap it in !! … !! if it's a work in progress (red).
+        """)
+    }
+
+    private func legend(_ p: Section.Progress, _ label: String) -> some View {
+        HStack(spacing: 3) {
+            Image(systemName: p.symbol)
+                .fontWeight(p == .empty ? .regular : .bold)
+                .foregroundStyle(p.color)
+            Text(label).monospacedDigit()
+        }
+    }
+}
+
+extension Section.Progress {
+    var symbol: String {
+        switch self {
+        case .empty: return "circle"
+        case .wip, .review: return "circle"
+        case .overLimit: return "exclamationmark.circle"
+        case .done: return "checkmark.circle.fill"
+        }
+    }
+    var color: Color {
+        switch self {
+        case .empty: return .secondary
+        case .wip, .overLimit: return .red
+        case .review: return .orange
+        case .done: return .green
+        }
+    }
+    var label: String {
+        switch self {
+        case .empty: return "No answer yet"
+        case .wip: return "Work in progress"
+        case .review: return "Needs final review"
+        case .overLimit: return "Over the limit"
+        case .done: return "Final"
+        }
+    }
+}
+
+extension Section.Status {
+    var color: Color {
+        switch self {
+        case .empty: return .secondary
+        case .ok: return .primary
+        case .near: return .orange
+        case .over: return .red
+        }
+    }
+    var nsColor: NSColor {
+        switch self {
+        case .empty: return .tertiaryLabelColor
+        case .ok: return .secondaryLabelColor
+        case .near: return .systemOrange
+        case .over: return .systemRed
+        }
+    }
+}
+
+struct SectionRow: View {
+    let section: Section
+    let isCurrent: Bool
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: section.progress.symbol)
+                .font(.system(size: 15, weight: section.progress == .empty ? .regular : .bold))
+                .foregroundStyle(section.progress.color)
+                .help(section.progress.label)
+                .padding(.top, 1)
+            details
+        }
+    }
+
+    private var details: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(section.sidebarTitle.isEmpty ? "Untitled" : section.sidebarTitle)
+                    .font(AppFont.ui(12, isCurrent ? .semibold : .regular))
+                    .lineLimit(3)
+                Spacer(minLength: 4)
+            }
+            if let r = section.ratio {
+                HStack(spacing: 8) {
+                    ProgressView(value: min(r, 1))
+                        .tint(section.status == .ok || section.status == .empty ? .accentColor : section.status.color)
+                    Text(section.shortCount)
+                        .font(AppFont.ui(12).monospacedDigit())
+                        .foregroundStyle(.primary)
+                        .fixedSize()
+                }
+            }
+        }
+        .padding(.vertical, 4)
+    }
+}
+
+// MARK: - Editor
+
+/// Plain-text NSTextView that draws a live count badge after each question heading.
+final class CountingTextView: NSTextView {
+    var sections: [Section] = [] {
+        didSet { if sections != oldValue { needsDisplay = true } }
+    }
+    /// Group headings ("# About you") that get a divider line above them.
+    var dividerRanges: [NSRange] = [] {
+        didSet { if dividerRanges != oldValue { needsDisplay = true } }
+    }
+    static let dividerSpace: CGFloat = 28
+
+    // MARK: Debug logging for the sporadic "click doesn't move the cursor" bug.
+    private(set) var isTrackingMouse = false
+    private var keyPresses = 0
+
+    override func keyDown(with event: NSEvent) {
+        keyPresses += 1
+        super.keyDown(with: event)
+    }
+
+    override func setMarkedText(_ string: Any, selectedRange: NSRange, replacementRange: NSRange) {
+        DebugLog.shared.add("marked text (macOS composing) length=\((string as? NSAttributedString)?.length ?? (string as? String)?.utf16.count ?? 0)")
+        super.setMarkedText(string, selectedRange: selectedRange, replacementRange: replacementRange)
+    }
+
+    override func becomeFirstResponder() -> Bool {
+        DebugLog.shared.activeTextView = self
+        return super.becomeFirstResponder()
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        DebugLog.shared.activeTextView = self
+        let before = selectedRange()
+        let local = convert(event.locationInWindow, from: nil)
+        var expected = -1
+        if let lm = layoutManager, let tc = textContainer {
+            let p = NSPoint(x: local.x - textContainerOrigin.x, y: local.y - textContainerOrigin.y)
+            var fraction: CGFloat = 0
+            let idx = lm.characterIndex(for: p, in: tc, fractionOfDistanceBetweenInsertionPoints: &fraction)
+            let ns = string as NSString
+            // Clicking past the end of a line puts the cursor at the line's end.
+            let lineEnd = idx < ns.length ? NSMaxRange(ns.lineRange(for: NSRange(location: idx, length: 0))) : ns.length
+            expected = min(fraction > 0.5 ? idx + 1 : idx, lineEnd)
+            if expected > 0, expected == lineEnd, expected <= ns.length,
+               expected - 1 < ns.length, ns.character(at: expected - 1) == 10 { expected -= 1 }
+        }
+        let keysAtClick = keyPresses
+        DebugLog.shared.add("editor click clicks=\(event.clickCount) point=(\(Int(local.x)),\(Int(local.y))) expectedIndex=\(expected) selectionBefore=\(NSStringFromRange(before)) firstResponder=\(window?.firstResponder === self)")
+        isTrackingMouse = true
+        super.mouseDown(with: event) // returns after the mouse is released
+        isTrackingMouse = false
+        let after = selectedRange()
+        let single = event.clickCount == 1 && after.length == 0
+        let mismatch = single && expected >= 0 && after.location != expected
+        DebugLog.shared.add("editor click done selectionAfter=\(NSStringFromRange(after))\(mismatch ? " ⚠️ MISMATCH: cursor not where clicked" : "")")
+        // Catch anything that moves the cursor shortly after the click.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
+            guard let self else { return }
+            let later = self.selectedRange()
+            if later != after, self.keyPresses == keysAtClick {
+                DebugLog.shared.add("⚠️ cursor moved after click without new input: \(NSStringFromRange(after)) -> \(NSStringFromRange(later))")
+            }
+        }
+    }
+
+    /// Scrolls so the heading sits at the top of the editor, then pulses a soft highlight on it.
+    func reveal(heading r: NSRange) {
+        guard let lm = layoutManager, let tc = textContainer, let storage = textStorage,
+              r.length > 0, NSMaxRange(r) <= storage.length,
+              let clip = enclosingScrollView?.contentView else { return }
+        let glyphs = lm.glyphRange(forCharacterRange: r, actualCharacterRange: nil)
+        var rect = lm.boundingRect(forGlyphRange: glyphs, in: tc)
+        rect.origin.x += textContainerOrigin.x
+        rect.origin.y += textContainerOrigin.y
+
+        // Convert from text-view coordinates into the scroll area's own, then keep it in range.
+        let p = convert(NSPoint(x: 0, y: rect.minY - 16), to: clip)
+        let want = NSRect(origin: NSPoint(x: clip.bounds.origin.x, y: p.y), size: clip.bounds.size)
+        let target = clip.constrainBoundsRect(want).origin
+        NSAnimationContext.runAnimationGroup { ctx in
+            ctx.duration = 0.35
+            ctx.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            clip.animator().setBoundsOrigin(target)
+        } completionHandler: { [weak self] in
+            self?.enclosingScrollView?.reflectScrolledClipView(clip)
+        }
+
+        // Highlight across the full line width behind the heading text.
+        let inset = textContainerInset.width
+        let box = NSRect(x: inset - 8, y: rect.minY - 4,
+                         width: bounds.width - (inset - 8) * 2, height: rect.height + 8)
+        let flash = NSView(frame: box)
+        flash.wantsLayer = true
+        flash.layer?.cornerRadius = 8
+        flash.layer?.backgroundColor = NSColor.controlAccentColor.withAlphaComponent(0.18).cgColor
+        flash.layer?.borderColor = NSColor.controlAccentColor.withAlphaComponent(0.55).cgColor
+        flash.layer?.borderWidth = 1.5
+        flash.alphaValue = 0
+        addSubview(flash)
+        NSAnimationContext.runAnimationGroup { ctx in
+            ctx.duration = 0.3
+            flash.animator().alphaValue = 1
+        } completionHandler: {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+                NSAnimationContext.runAnimationGroup { ctx in
+                    ctx.duration = 0.8
+                    flash.animator().alphaValue = 0
+                } completionHandler: { flash.removeFromSuperview() }
+            }
+        }
+    }
+
+    private func drawDividers() {
+        guard let lm = layoutManager, let storage = textStorage else { return }
+        let origin = textContainerOrigin
+        NSColor.separatorColor.setFill()
+        for r in dividerRanges where r.length > 0 && NSMaxRange(r) <= storage.length {
+            let glyphs = lm.glyphRange(forCharacterRange: r, actualCharacterRange: nil)
+            guard glyphs.length > 0 else { continue }
+            let frag = lm.lineFragmentRect(forGlyphAt: glyphs.location, effectiveRange: nil)
+            let y = origin.y + frag.minY + Self.dividerSpace / 2
+            guard y > origin.y + 4 else { continue } // no line above the very first line
+            let inset = textContainerInset.width
+            NSRect(x: inset, y: y, width: bounds.width - inset * 2, height: 1.5).fill()
+        }
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        super.draw(dirtyRect)
+        drawDividers()
+        guard let lm = layoutManager, let storage = textStorage else { return }
+        let length = storage.length
+        let origin = textContainerOrigin
+        let badgeFont = AppFont.ns(11, .bold)
+
+        for s in sections where s.hasLimit {
+            let r = s.headingRange
+            guard r.length > 0, NSMaxRange(r) <= length else { continue }
+            let glyphs = lm.glyphRange(forCharacterRange: r, actualCharacterRange: nil)
+            guard glyphs.length > 0 else { continue }
+            let last = NSMaxRange(glyphs) - 1
+            let used = lm.lineFragmentUsedRect(forGlyphAt: last, effectiveRange: nil)
+            let frag = lm.lineFragmentRect(forGlyphAt: last, effectiveRange: nil)
+            let baseline = frag.minY + lm.location(forGlyphAt: last).y
+            let headingFont = (storage.attribute(.font, at: r.location, effectiveRange: nil) as? NSFont) ?? badgeFont
+
+            let fg = s.status.nsColor
+            let attrs: [NSAttributedString.Key: Any] = [.font: badgeFont, .foregroundColor: fg]
+            let label = s.badgeText as NSString
+            let size = label.size(withAttributes: attrs)
+            let pill = NSSize(width: ceil(size.width) + 14, height: ceil(size.height) + 4)
+            let centerY = origin.y + baseline - headingFont.capHeight / 2
+            var x = origin.x + used.maxX + 12
+            x = min(x, bounds.width - pill.width - 8)
+            let rect = NSRect(x: x, y: centerY - pill.height / 2, width: pill.width, height: pill.height)
+
+            let fill = (s.status == .ok || s.status == .empty)
+                ? NSColor.secondaryLabelColor.withAlphaComponent(0.12)
+                : fg.withAlphaComponent(0.16)
+            fill.setFill()
+            NSBezierPath(roundedRect: rect, xRadius: pill.height / 2, yRadius: pill.height / 2).fill()
+            label.draw(at: NSPoint(x: rect.minX + 7, y: rect.minY + 2), withAttributes: attrs)
+        }
+    }
+}
+
+struct EditorView: NSViewRepresentable {
+    @Binding var text: String
+    var levelMode: Int
+    @Binding var jumpTo: Int?
+    @Binding var cursor: Int
+    @Binding var restoreText: String?
+
+    static let inset = NSSize(width: 28, height: 22)
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeNSView(context: Context) -> NSScrollView {
+        // Explicit TextKit 1 stack so the badge drawing can use NSLayoutManager.
+        let storage = NSTextStorage()
+        let lm = NSLayoutManager()
+        storage.addLayoutManager(lm)
+        let container = NSTextContainer(size: NSSize(width: 0, height: CGFloat.greatestFiniteMagnitude))
+        container.widthTracksTextView = true
+        lm.addTextContainer(container)
+
+        let tv = CountingTextView(frame: .zero, textContainer: container)
+        tv.isVerticallyResizable = true
+        tv.isHorizontallyResizable = false
+        tv.autoresizingMask = [.width]
+        tv.minSize = .zero
+        tv.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
+        tv.isRichText = false
+        tv.importsGraphics = false
+        tv.allowsUndo = true
+        tv.isAutomaticQuoteSubstitutionEnabled = false
+        tv.isAutomaticDashSubstitutionEnabled = false
+        tv.isAutomaticTextReplacementEnabled = false
+        tv.inlinePredictionType = .no
+        tv.isContinuousSpellCheckingEnabled = true
+        tv.usesFindBar = true
+        tv.isIncrementalSearchingEnabled = true
+        tv.textContainerInset = Self.inset
+        tv.font = Coordinator.baseFont
+        tv.linkTextAttributes = [
+            .foregroundColor: NSColor.linkColor,
+            .underlineStyle: NSUnderlineStyle.single.rawValue,
+            .cursor: NSCursor.pointingHand,
+        ]
+        tv.drawsBackground = true
+        tv.backgroundColor = .textBackgroundColor
+        tv.string = text
+        tv.delegate = context.coordinator
+
+        let scroll = NSScrollView()
+        scroll.hasVerticalScroller = true
+        scroll.borderType = .noBorder
+        scroll.documentView = tv
+
+        context.coordinator.textView = tv
+        context.coordinator.remember(text)
+        context.coordinator.restyle()
+        return scroll
+    }
+
+    func updateNSView(_ scroll: NSScrollView, context: Context) {
+        let c = context.coordinator
+        c.parent = self
+        guard let tv = c.textView else { return }
+        // Replace the editor's text only when the document changed from outside
+        // (e.g. File > Revert). A lagging copy of our own typing, or temporary
+        // text macOS is composing in the editor, must never overwrite it.
+        if !c.recentlyPushed(text), text != tv.string, !tv.hasMarkedText() {
+            DebugLog.shared.add("editor text replaced from document (external change): view=\((tv.string as NSString).length) doc=\((text as NSString).length)")
+            tv.string = text
+            c.remember(text)
+        }
+        if c.styledText != text || c.styledMode != levelMode {
+            c.restyle()
+        }
+        if let t = restoreText {
+            if tv.string != t {
+                let full = NSRange(location: 0, length: (tv.string as NSString).length)
+                if tv.shouldChangeText(in: full, replacementString: t) {
+                    tv.textStorage?.replaceCharacters(in: full, with: t)
+                    tv.didChangeText() // registers undo, updates the document, autosaves
+                    tv.setSelectedRange(NSRange(location: 0, length: 0))
+                    tv.scrollRangeToVisible(NSRange(location: 0, length: 0))
+                    DebugLog.shared.add("restored a saved version length=\((t as NSString).length)")
+                }
+            }
+            DispatchQueue.main.async { restoreText = nil }
+        }
+        if let loc = jumpTo {
+            // Apply each sidebar jump once, so later redraws can't pull the cursor back.
+            if c.handledJump != loc {
+                c.handledJump = loc
+                DebugLog.shared.add("sidebar jump to \(loc)")
+                let l = min(loc, (tv.string as NSString).length)
+                tv.window?.makeFirstResponder(tv)
+                tv.setSelectedRange(NSRange(location: l, length: 0))
+                if let s = tv.sections.first(where: { $0.answerEnd == loc }) {
+                    tv.reveal(heading: s.headingRange)
+                } else {
+                    tv.scrollRangeToVisible(NSRange(location: l, length: 0))
+                }
+            }
+            DispatchQueue.main.async { jumpTo = nil }
+        } else {
+            c.handledJump = nil
+        }
+    }
+
+    final class Coordinator: NSObject, NSTextViewDelegate {
+        static let baseFont = AppFont.ns(15)
+        static let linkDetector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
+
+        var parent: EditorView
+        weak var textView: CountingTextView?
+        var styledText: String?
+        var styledMode = -1
+        var handledJump: Int?
+        /// Hashes of the last few texts this editor handed to the document.
+        private var pushedHashes: [Int] = []
+        func remember(_ text: String) {
+            pushedHashes.append(text.hashValue)
+            if pushedHashes.count > 30 { pushedHashes.removeFirst() }
+        }
+        func recentlyPushed(_ text: String) -> Bool { pushedHashes.contains(text.hashValue) }
+
+        init(_ parent: EditorView) {
+            self.parent = parent
+            super.init()
+            NotificationCenter.default.addObserver(
+                forName: AppDelegate.flushNotification, object: nil, queue: .main
+            ) { [weak self] _ in
+                guard let self else { return }
+                if self.saveWork != nil {
+                    self.saveNow(forceSnapshot: true)
+                } else if let tv = self.textView, let window = tv.window,
+                          let doc = NSDocumentController.shared.document(for: window) {
+                    // Leaving the app: make sure the latest state is in the history.
+                    History.snapshot(tv.string, for: doc.fileURL, force: true)
+                }
+            }
+        }
+
+        func textDidChange(_ notification: Notification) {
+            guard let tv = textView else { return }
+            // Only write when the text really changed, so the document isn't marked edited for nothing.
+            remember(tv.string)
+            if parent.text != tv.string { parent.text = tv.string }
+            DebugLog.shared.add("text changed length=\((tv.string as NSString).length) selection=\(NSStringFromRange(tv.selectedRange()))")
+            restyle()
+            scheduleSave()
+        }
+
+        // MARK: Autosave: write to disk ~1s after typing stops.
+        private var saveWork: DispatchWorkItem?
+
+        func saveNow(forceSnapshot: Bool = false) {
+            saveWork?.cancel()
+            saveWork = nil
+            guard let tv = textView, let window = tv.window,
+                  let doc = NSDocumentController.shared.document(for: window) else { return }
+            AppDelegate.save(doc)
+            History.snapshot(tv.string, for: doc.fileURL, force: forceSnapshot)
+        }
+
+        func scheduleSave() {
+            saveWork?.cancel()
+            let work = DispatchWorkItem { [weak self] in
+                self?.saveNow()
+            }
+            saveWork = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0, execute: work)
+        }
+
+        func textViewDidChangeSelection(_ notification: Notification) {
+            guard let tv = textView else { return }
+            let loc = tv.selectedRange().location
+            let source: String
+            switch NSApp.currentEvent?.type {
+            case .leftMouseDown?, .leftMouseDragged?, .leftMouseUp?: source = "mouse"
+            case .keyDown?: source = "keyboard"
+            default: source = "other"
+            }
+            DebugLog.shared.add("selection -> \(NSStringFromRange(tv.selectedRange())) via \(source)" +
+                                (source == "other" ? " stack: \(DebugLog.shortStack())" : ""))
+            DispatchQueue.main.async {
+                if self.parent.cursor != loc { self.parent.cursor = loc }
+            }
+        }
+
+        func restyle() {
+            guard let tv = textView, let storage = tv.textStorage else { return }
+            let text = tv.string
+            let parsed = Parser.parse(text, mode: parent.levelMode)
+            styledText = text
+            styledMode = parent.levelMode
+
+            let para = NSMutableParagraphStyle()
+            para.lineSpacing = 3
+            let base: [NSAttributedString.Key: Any] = [
+                .font: Self.baseFont, .foregroundColor: NSColor.textColor, .paragraphStyle: para,
+            ]
+
+            storage.beginEditing()
+            storage.setAttributes(base, range: NSRange(location: 0, length: storage.length))
+            for h in parsed.headings {
+                let q = parsed.questionLevel ?? h.level
+                let font: NSFont
+                let color: NSColor
+                if h.level == q {
+                    font = AppFont.ns(18, .bold); color = .textColor
+                } else if h.level > q {
+                    font = AppFont.ns(14, .semibold); color = .secondaryLabelColor
+                } else {
+                    font = AppFont.ns(26, .heavy); color = .textColor
+                }
+                storage.addAttributes([.font: font, .foregroundColor: color], range: h.lineRange)
+                if h.level < q {
+                    let p = NSMutableParagraphStyle()
+                    p.lineSpacing = 3
+                    p.paragraphSpacingBefore = CountingTextView.dividerSpace
+                    p.paragraphSpacing = 14
+                    storage.addAttribute(.paragraphStyle, value: p, range: h.lineRange)
+                }
+            }
+            // Draft markers (!! / ??) in red or orange.
+            for s in parsed.sections {
+                // Draft text that isn't counted (the answer has final text too) is dimmed.
+                for r in s.excludedRanges where NSMaxRange(r) <= storage.length {
+                    storage.addAttribute(.foregroundColor, value: NSColor.tertiaryLabelColor, range: r)
+                }
+                for m in s.markers where NSMaxRange(m.range) <= storage.length {
+                    storage.addAttributes([.foregroundColor: m.kind == .wip ? NSColor.systemRed : NSColor.systemOrange,
+                                           .font: AppFont.ns(15, .heavy)], range: m.range)
+                }
+            }
+            // The template note on the first line is bookkeeping: keep it quiet.
+            if let (_, r) = TemplateMarker.find(in: text) {
+                storage.addAttributes([.foregroundColor: NSColor.tertiaryLabelColor,
+                                       .font: AppFont.ns(11)], range: r)
+            }
+            // Linkify URLs (and bare domains like example.com). Display only: the file stays plain text.
+            if let detector = Self.linkDetector {
+                detector.enumerateMatches(in: text, range: NSRange(location: 0, length: storage.length)) { match, _, _ in
+                    guard let match, let url = match.url else { return }
+                    storage.addAttribute(.link, value: url, range: match.range)
+                }
+            }
+            storage.endEditing()
+
+            tv.typingAttributes = base
+            tv.sections = parsed.sections
+            let q = parsed.questionLevel ?? 0
+            tv.dividerRanges = parsed.headings.filter { $0.level < q }.map(\.lineRange)
+            tv.needsDisplay = true
+        }
+    }
+}

@@ -1,0 +1,105 @@
+import Foundation
+func check(_ c: Bool, _ m: String) { print(c ? "PASS" : "FAIL", m); if !c { exit(1) } }
+
+let doc = """
+# Why us? (500 chars)
+### guidance: be brief
+Hello world.
+
+Second para.
+# Tell us about you (100 words)
+One two three
+```
+# not a heading
+```
+## sub
+more
+"""
+let p = Parser.parse(doc, mode: 0)
+check(p.questionLevel == 1, "question level 1")
+check(p.sections.count == 2, "two sections")
+check(p.sections[0].body == "Hello world.\n\nSecond para.", "subheading excluded")
+check(p.sections[0].chars == 26, "chars = 26 (got \(p.sections[0].chars))")
+check(p.sections[0].charLimit == 500, "char limit parsed")
+check(p.sections[1].wordLimit == 100, "word limit parsed")
+check(p.sections[1].body.contains("# not a heading"), "fenced # ignored as heading")
+check(!p.sections[1].body.contains("## sub"), "## excluded")
+
+let titled = "# My Application\n## Q1\nabc\n## Q2\ndefg\n"
+let t = Parser.parse(titled, mode: 0)
+check(t.questionLevel == 2 && t.sections.map(\.chars) == [3, 4], "title heading auto-detected")
+check(Parser.parse(titled, mode: 1).sections.count == 1, "manual mode 1")
+check(Parser.parse("no headings", mode: 0).sections.isEmpty, "no headings")
+check(Parser.parse("#hashtag\n# Real\nx", mode: 0).sections.count == 1, "#hashtag not heading")
+let emoji = Parser.parse("# Q\n👍🏽 é", mode: 0)
+check(emoji.sections[0].chars == 3, "grapheme counting")
+
+let grouped = "# About you\n\n## Name\nAlex\n## Why\n### hint\nabc\n# Logistics\n## Money\n$1\n"
+let g = Parser.parse(grouped, mode: 0)
+check(g.questionLevel == 2 && g.sections.map(\.chars) == [4, 3, 2], "group headings detected")
+let subFirst = "# Q1\n### guidance\nanswer\n# Q2\n### g\nx\n"
+check(Parser.parse(subFirst, mode: 0).questionLevel == 1, "### subheading under # questions stays level 1")
+let real = try! String(contentsOfFile: "packs/ai-safety/tailwind.md", encoding: .utf8)
+let rp = Parser.parse(real, mode: 0)
+check(rp.questionLevel == 2 && rp.sections.count == 31, "tailwind template: 31 questions at ##")
+check(rp.sections.filter(\.hasLimit).count == 4 && rp.sections.allSatisfy { $0.chars == 0 }, "tailwind template: 4 limits, no answers")
+
+let drafts = """
+# A (10 chars)
+!! rough idea !!
+# B
+?? almost
+there ??
+# C
+Final answer.
+# D
+# E (5 chars)
+too long here
+# F
+  !! open only
+"""
+let dp = Parser.parse(drafts, mode: 0)
+check(dp.sections.map(\.progress) == [.wip, .review, .done, .empty, .overLimit, .wip], "progress states \(dp.sections.map(\.progress))")
+check(dp.sections[0].body == "rough idea" && dp.sections[0].chars == 10, "markers excluded from count/body")
+check(dp.sections[1].body == "almost\nthere", "multi-line review body")
+let ns = drafts as NSString
+check(dp.sections[0].markerRanges.map { ns.substring(with: $0) } == ["!!", "!!"], "wip marker ranges")
+check(dp.sections[1].markerRanges.map { ns.substring(with: $0) } == ["??", "??"], "review marker ranges")
+check(dp.sections[5].markerRanges.count == 1 && ns.substring(with: dp.sections[5].markerRanges[0]) == "!!", "indented open-only marker")
+
+let gfix = Parser.parse("# About you\n## Name\nAlex\n## Site\nx.com\n# Logistics\n## Money\n$1\n", mode: 0)
+check(gfix.sections.map { $0.groupTitle ?? "-" } == ["About you", "About you", "Logistics"], "groups assigned")
+check(Parser.parse("# Q\nx", mode: 0).sections[0].groupTitle == nil, "no group when none above")
+
+let lim = Parser.parse("# What are you missing? (1,400 chars)\nabc\n# Bio [150 words]\none two\n# Plain\nx\n", mode: 0)
+check(lim.sections.map(\.sidebarTitle) == ["What are you missing?", "Bio", "Plain"], "sidebar titles \(lim.sections.map(\.sidebarTitle))")
+check(lim.sections[0].shortCount == "3 / 1,400 C" && lim.sections[1].shortCount == "2 / 150 W", "short counts \(lim.sections.map(\.shortCount))")
+
+// Draft paragraphs after final text aren't counted
+let mixed = Parser.parse("# Q (100 chars)\nFinal answer here.\n\n?? maybe add this later\nand this ??\n\nMore final.\n# Q2\n?? all draft ??\n# Q3\nDone.\n\n!! idea\nstill idea\n# Q4\nPlain\n", mode: 0)
+check(mixed.sections[0].body == "Final answer here.\n\n\nMore final." && mixed.sections[0].draft == .final, "final text only counted \(mixed.sections[0].body.debugDescription)")
+check(mixed.sections[0].excludedRanges.count == 2, "draft lines dimmed")
+check(mixed.sections[1].body == "all draft" && mixed.sections[1].excludedRanges.isEmpty, "all-draft answer still counted")
+check(mixed.sections[2].body == "Done." && mixed.sections[2].draft == .final, "unclosed draft runs to end")
+check(mixed.sections[3].draft == .final && mixed.sections[3].progress == .done, "plain final")
+let titledGroups = Parser.parse("# My App\nnotes here\n\n# About\n## Name\nAlex\n## Why\nBecause\n# Logistics\n## When\nNow\n", mode: 0)
+check(titledGroups.questionLevel == 2 && titledGroups.sections.count == 3, "title line above # containers keeps questions at ##")
+
+// Template library helpers
+MainActor.assumeIsolated {
+    check(TemplateLibrary.resolve("github.com/seanahrens/applicata/packs/ai-safety")?.absoluteString
+          == "https://raw.githubusercontent.com/seanahrens/applicata/main/packs/ai-safety/", "github shorthand")
+    check(TemplateLibrary.resolve("https://github.com/o/r/tree/dev/p/pack.json")?.absoluteString
+          == "https://raw.githubusercontent.com/o/r/dev/p/", "github tree link with branch")
+    check(TemplateLibrary.resolve("http://example.com/p") == nil && TemplateLibrary.resolve("http://localhost:8000/p") != nil,
+          "plain http only for localhost")
+    check(TemplateLibrary.resolve("file:///etc") == nil, "no file links")
+    let stripped = TemplateLibrary.stripAnswers("<!-- applicata-template: x/y v1 -->\n\nTitle\n\n# A\n## Q1 (10 chars)\n### help\nmy answer\n## Q2\nother\n")
+    check(stripped == "Title\n\n# A\n## Q1 (10 chars)\n### help\n\n## Q2\n", "strip answers \(stripped.debugDescription)")
+}
+let mk = TemplateMarker(pack: "ai-safety", template: "tailwind", version: 3)
+check(TemplateMarker.find(in: mk.line + "\n\n# Q\n")?.0 == mk, "template marker round-trip")
+check(TemplateMarker.find(in: "# Q\n" + mk.line) == nil, "marker only on first line")
+let diff = TemplateDiff(document: "# A\n## Name\nx\n## Why? (500 chars)\ny\n## Old q\nz\n",
+                        template: "# A\n## Name\n## Why? (800 chars)\n## New q\n")
+check(diff.added == ["New q"] && diff.removed == ["Old q"] && diff.limits.count == 1, "template diff")

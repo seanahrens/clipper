@@ -1,0 +1,6 @@
+{
+  "name": "AI Safety edition: funding and program applications included.",
+  "packs": [
+    { "folder": "ai-safety", "source": "github.com/seanahrens/applicata/packs/ai-safety" }
+  ]
+}
