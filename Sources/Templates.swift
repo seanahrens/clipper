@@ -219,13 +219,28 @@ final class TemplateLibrary: ObservableObject {
         return URLSession(configuration: c)
     }()
 
+    /// Downloads at most `limit` bytes; stops as soon as a response is bigger.
     private static func get(_ url: URL, limit: Int) async throws -> Data {
-        let (data, response) = try await session.data(from: url)
+        let (bytes, response) = try await session.bytes(from: url)
         if let http = response as? HTTPURLResponse, http.statusCode != 200 {
             throw PackError.download("\(url.lastPathComponent): HTTP \(http.statusCode)")
         }
-        guard data.count <= limit else { throw PackError.download("\(url.lastPathComponent) is too large") }
+        let tooLarge = PackError.download("\(url.lastPathComponent) is too large")
+        if response.expectedContentLength > Int64(limit) { throw tooLarge }
+        var data = Data()
+        data.reserveCapacity(min(limit, max(0, Int(response.expectedContentLength))))
+        for try await byte in bytes {
+            data.append(byte)
+            if data.count > limit { throw tooLarge }
+        }
         return data
+    }
+
+    /// Links from a pack (homepage, form) open only if they're ordinary web links.
+    static func webURL(_ s: String?) -> URL? {
+        guard let s, let url = URL(string: s), let scheme = url.scheme?.lowercased(),
+              scheme == "https" || scheme == "http", url.host != nil else { return nil }
+        return url
     }
 
     private static let safeID = try! NSRegularExpression(pattern: #"^[a-z0-9][a-z0-9-]{0,40}$"#)
@@ -331,7 +346,7 @@ final class TemplateLibrary: ObservableObject {
                 let m = try await fetchManifest(base)
                 guard m.id == pack.id else { throw PackError.badManifest("pack id changed to \(m.id)") }
                 // A pack can announce a new home; follow it from now on.
-                if let moved = m.source.flatMap(Self.resolve), moved != base {
+                if let moved = m.source.flatMap(Self.resolve), moved != base, moved.scheme == "https" {
                     saveState(of: pack) { $0.source = moved.absoluteString }
                 }
                 if m == pack.manifest {
@@ -459,6 +474,16 @@ final class TemplateLibrary: ObservableObject {
         do {
             let m = try await fetchManifest(base)
             let existing = packs.first { $0.id == m.id }
+            if let existing, let old = existing.state.source, old != base.absoluteString {
+                // Same pack id from somewhere else: never a routine update.
+                let w = NSAlert()
+                w.alertStyle = .critical
+                w.messageText = "Replace “\(existing.manifest.name)” with a pack from a different source?"
+                w.informativeText = "You already have this pack from:\n\(old)\n\nThis link would replace it with templates from:\n\(base.absoluteString)\n\nOnly continue if you trust the new source."
+                w.addButton(withTitle: "Cancel")
+                w.addButton(withTitle: "Replace Pack")
+                guard w.runModal() == .alertSecondButtonReturn else { return }
+            }
             let a = NSAlert()
             a.messageText = existing == nil ? "Add “\(m.name)”?" : "Update “\(m.name)”?"
             let count = "\(m.templates.count) template\(m.templates.count == 1 ? "" : "s")"

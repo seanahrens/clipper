@@ -142,7 +142,7 @@ struct WelcomeView: View {
             }
             Spacer()
             Menu {
-                if let home = pack.manifest.homepage, let url = URL(string: home) {
+                if let url = TemplateLibrary.webURL(pack.manifest.homepage) {
                     Button("Visit Pack Page") { NSWorkspace.shared.open(url) }
                 }
                 Button("Check for Updates") { Task { await library.checkForUpdates(force: true) } }
@@ -180,7 +180,7 @@ struct WelcomeView: View {
                     Text(details(t)).font(AppFont.ui(11)).foregroundStyle(.secondary)
                 }
                 Spacer()
-                if let form = t.entry?.formURL, let url = URL(string: form) {
+                if let url = TemplateLibrary.webURL(t.entry?.formURL) {
                     Button { NSWorkspace.shared.open(url) } label: { Image(systemName: "arrow.up.forward.square") }
                         .buttonStyle(.borderless)
                         .help("Open the official form")

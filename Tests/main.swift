@@ -103,3 +103,7 @@ check(TemplateMarker.find(in: "# Q\n" + mk.line) == nil, "marker only on first l
 let diff = TemplateDiff(document: "# A\n## Name\nx\n## Why? (500 chars)\ny\n## Old q\nz\n",
                         template: "# A\n## Name\n## Why? (800 chars)\n## New q\n")
 check(diff.added == ["New q"] && diff.removed == ["Old q"] && diff.limits.count == 1, "template diff")
+MainActor.assumeIsolated {
+    check(TemplateLibrary.webURL("https://example.org/form") != nil && TemplateLibrary.webURL("file:///Applications/Calculator.app") == nil
+          && TemplateLibrary.webURL("applicata://add-pack") == nil && TemplateLibrary.webURL("javascript:alert(1)") == nil, "only web links open")
+}
