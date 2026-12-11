@@ -18,6 +18,7 @@ cp Info.plist "$APP/Contents/Info.plist"
 cp -R Resources/Fonts "$APP/Contents/Resources/Fonts"
 cp -R Resources/Templates "$APP/Contents/Resources/Templates"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+cp Resources/Icon/glyph.svg "$APP/Contents/Resources/glyph.svg"
 
 if [ -n "$EDITION" ]; then
   ED="editions/$EDITION.json"

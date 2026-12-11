@@ -118,6 +118,22 @@ struct ParsedDocument {
 }
 
 enum Parser {
+    /// The application's name: its first line of text (skipping blank lines and the
+    /// template marker), with any leading #s removed. Used to name unsaved documents.
+    static func documentTitle(_ text: String) -> String? {
+        for raw in text.split(separator: "\n", omittingEmptySubsequences: false).prefix(40) {
+            let line = raw.trimmingCharacters(in: .whitespaces)
+            if line.isEmpty || line.hasPrefix("<!--") { continue }
+            let isHeading = line.hasPrefix("#")
+            var title = line.drop { $0 == "#" }.trimmingCharacters(in: .whitespaces)
+            title = title.replacingOccurrences(of: "/", with: "-")
+            // A long first paragraph isn't a title.
+            guard !title.isEmpty, isHeading || title.count <= 80 else { return nil }
+            return title.count > 80 ? String(title.prefix(80)).trimmingCharacters(in: .whitespaces) + "…" : title
+        }
+        return nil
+    }
+
     /// Returns (level, title) if the line is an ATX markdown heading.
     static func headingInfo(_ line: String) -> (Int, String)? {
         var rest = Substring(line)

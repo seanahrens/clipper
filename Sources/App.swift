@@ -211,6 +211,9 @@ struct ContentView: View {
     @State private var restoreText: String?
     @ObservedObject private var library = TemplateLibrary.shared
     @State private var showTemplateChanges = false
+    @State private var window: NSWindow?
+    @State private var lastTitle: String?
+    @State private var copied = false
     @Environment(\.openWindow) private var openWindow
 
     private let placeholder = """
@@ -281,7 +284,10 @@ struct ContentView: View {
                 .inspectorColumnWidth(min: 220, ideal: 290, max: 440)
             }
             .focusedSceneValue(\.panelMode, $panelMode)
+            .background(WindowAccessor(window: $window))
             .onAppear { history.documentURL = fileURL }
+            .onChange(of: document.text) { _, _ in nameFromTitle() }
+            .onChange(of: window) { _, _ in nameFromTitle() }
             .onChange(of: fileURL) { _, url in history.documentURL = url }
             .onChange(of: panelMode) { _, mode in
                 if mode == .history { showInspector = true; history.reload() } else { preview = nil }
@@ -296,6 +302,13 @@ struct ContentView: View {
                         }
                     }
                     .help("Which heading level marks a question. Deeper headings are subheadings and aren't counted.")
+                }
+                ToolbarItem {
+                    Button { copyAll() } label: {
+                        Label(copied ? "Copied" : "Copy All",
+                              systemImage: copied ? "checkmark" : "doc.on.doc")
+                    }
+                    .help("Copy the whole application, ready to paste anywhere")
                 }
                 ToolbarItem {
                     Button { openWindow(id: "help") } label: {
@@ -330,6 +343,31 @@ extension ContentView {
     }
 
     /// Records that you've seen the new version: bumps the version in the document's first line.
+    /// Copies the whole document, minus the hidden template marker line.
+    func copyAll() {
+        var text = document.text
+        if let (_, range) = TemplateMarker.find(in: text) {
+            let ns = text as NSString
+            text = ns.replacingCharacters(in: ns.lineRange(for: range), with: "")
+        }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+        withAnimation { copied = true }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { withAnimation { copied = false } }
+    }
+
+    /// Until it's saved, a document is named after its title line, and the name follows edits.
+    /// That name is also what the Save dialog suggests. Saved files keep their file name.
+    func nameFromTitle() {
+        guard fileURL == nil, let window,
+              let doc = NSDocumentController.shared.document(for: window), doc.fileURL == nil else { return }
+        let title = Parser.documentTitle(document.text)
+        guard title != lastTitle else { return }
+        lastTitle = title
+        doc.displayName = title
+        doc.windowControllers.forEach { $0.synchronizeWindowTitleWithDocumentName() }
+    }
+
     func markReviewed(_ marker: TemplateMarker, _ item: TemplateItem) {
         guard let (_, r) = TemplateMarker.find(in: document.text), let v = item.entry?.version else { return }
         let line = TemplateMarker(pack: marker.pack, template: marker.template, version: v).line
@@ -779,6 +817,19 @@ final class CountingTextView: NSTextView {
             NSBezierPath(roundedRect: rect, xRadius: pill.height / 2, yRadius: pill.height / 2).fill()
             label.draw(at: NSPoint(x: rect.minX + 7, y: rect.minY + 2), withAttributes: attrs)
         }
+    }
+}
+
+/// Gives a SwiftUI view its window.
+struct WindowAccessor: NSViewRepresentable {
+    @Binding var window: NSWindow?
+    func makeNSView(context: Context) -> NSView {
+        let v = NSView()
+        DispatchQueue.main.async { window = v.window }
+        return v
+    }
+    func updateNSView(_ v: NSView, context: Context) {
+        if v.window !== window { DispatchQueue.main.async { window = v.window } }
     }
 }
 

@@ -57,10 +57,14 @@ struct WelcomeView: View {
         }
     }
 
+    /// The paperclip sailboat on its own, without the app icon's blue tile.
+    static let glyph: NSImage = Bundle.main.url(forResource: "glyph", withExtension: "svg")
+        .flatMap(NSImage.init(contentsOf:)) ?? NSApp.applicationIconImage
+
     private var header: some View {
         HStack(alignment: .center, spacing: 14) {
-            Image(nsImage: NSApp.applicationIconImage)
-                .resizable().frame(width: 52, height: 52)
+            Image(nsImage: Self.glyph)
+                .resizable().scaledToFit().frame(width: 46, height: 50)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Clipper").font(AppFont.ui(24, .heavy))
                 Text(TemplateLibrary.edition?.name ?? "Write applications with live character counts for every question.")
