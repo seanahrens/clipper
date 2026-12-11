@@ -7,7 +7,7 @@ generated: 2026-12-10
 
 BlueDot Career Transition Grants
 
-Run by BlueDot Impact. $20k to $200k for people committed to working full-time on a transition into AI safety or biosecurity work; rolling, takes about 45 minutes. Questions copied from the form at https://web.miniextensions.com/PKqIgRSygUHoizZCCXrb as of 2026-12-10. Word counts below are guidance from the form's help text, not enforced limits. Deadline: Rolling.
+Run by BlueDot Impact. $20k to $200k for people committed to working full-time on a transition into AI safety or biosecurity work; rolling, takes about 45 minutes. Questions copied from the form at https://web.miniextensions.com/PKqIgRSygUHoizZCCXrb as of 2026-12-10. Word counts below are guidance from the form's help text, not enforced limits.
 
 # Your details
 

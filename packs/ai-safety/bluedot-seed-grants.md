@@ -7,7 +7,7 @@ generated: 2026-12-10
 
 BlueDot Seed Grants
 
-Run by BlueDot Impact. $20k to $200k for the first 6 to 12 months of a new AI safety or biosecurity project or organization; rolling, decisions typically within about 4 weeks. Questions copied from the form at https://web.miniextensions.com/1WXbILwEn01N1Rs190o4 as of 2026-12-10. Deadline: Rolling.
+Run by BlueDot Impact. $20k to $200k for the first 6 to 12 months of a new AI safety or biosecurity project or organization; rolling, decisions typically within about 4 weeks. Questions copied from the form at https://web.miniextensions.com/1WXbILwEn01N1Rs190o4 as of 2026-12-10.
 
 # Seed Grant application
 

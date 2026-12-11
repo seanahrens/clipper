@@ -116,7 +116,6 @@ A pack folder holds a `pack.json` and one `.md` file per template:
       "name": "Project Tailwind Funding Proposal",
       "version": 1,
       "updated": "2026-12-01",
-      "deadline": "Rolling",
       "formURL": "https://…",
       "note": "What changed in this version."
     }
@@ -127,7 +126,7 @@ A pack folder holds a `pack.json` and one `.md` file per template:
 - **To update a template**, edit its `.md` file and increase its `version`. Put a short summary
   in `note`; people see it in the update banner.
 - **To add a template**, add the file and a new entry. Everyone who has the pack is subscribed:
-  it appears in their Templates tab, marked **New**, within a few hours of your push.
+  it appears under New in their welcome window, marked **New**, within a few hours of your push.
 - **Hosting:** any https folder works. On GitHub, people add a pack with
   `github.com/<owner>/<repo>/<folder>` (the `main` branch) or
   `github.com/<owner>/<repo>/tree/<branch>/<folder>`.

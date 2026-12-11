@@ -10,37 +10,34 @@ struct WelcomeView: View {
     @StateObject private var library = TemplateLibrary.shared
     @State private var recents: [URL] = []
     /// The last tab you chose, kept across launches and reopenings.
-    @AppStorage("WelcomeTab") private var tab: Tab = .templates
     @State private var addingPack = false
     @State private var packLink = ""
     /// The welcome window opens by itself at launch; only then should restored
     /// documents close it. Opened later from the File menu, it stays.
     private static var launchCheckDone = false
 
-    enum Tab: String { case recent, templates, open }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             header
-            Picker("", selection: $tab) {
-                if !recents.isEmpty { Text("Recent").tag(Tab.recent) }
-                Text("New").tag(Tab.templates)
-                Text("Open").tag(Tab.open)
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .frame(width: recents.isEmpty ? 220 : 320)
-            .frame(maxWidth: .infinity)
-
-            switch tab {
-            case .recent: recentTab
-            case .templates: templatesTab
-            case .open: openTab
+            // Two columns: pick up where you left off, or start something new.
+            HStack(alignment: .top, spacing: 24) {
+                VStack(alignment: .leading, spacing: 10) {
+                    columnTitle("Open")
+                    openTab
+                }
+                .frame(width: 300)
+                Divider()
+                VStack(alignment: .leading, spacing: 10) {
+                    columnTitle("New")
+                    templatesTab
+                }
+                .frame(maxWidth: .infinity)
             }
         }
         .padding(28)
         .sheet(isPresented: $addingPack) { addPackSheet }
-        .frame(width: 820, height: 560)
+        .frame(width: 880, height: 600)
         // Close the welcome window as soon as any document window is in front
         // (opened here, from Finder, or restored from last time).
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { note in
@@ -54,11 +51,6 @@ struct WelcomeView: View {
             recents = NSDocumentController.shared.recentDocumentURLs
                 .filter { FileManager.default.fileExists(atPath: $0.path) }
                 .prefix(10).map { $0 }
-            if UserDefaults.standard.string(forKey: "WelcomeTab") == nil {
-                tab = recents.isEmpty ? .templates : .recent
-            } else if tab == .recent, recents.isEmpty {
-                tab = .templates
-            }
             if !Self.launchCheckDone {
                 Self.launchCheckDone = true
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
@@ -90,9 +82,9 @@ struct WelcomeView: View {
         }
     }
 
-    // MARK: Recent
+    // MARK: Open (recent applications, or choose a file)
 
-    private var recentTab: some View {
+    private var recentList: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(recents, id: \.self) { url in
@@ -179,15 +171,40 @@ struct WelcomeView: View {
 
     // MARK: Open
 
+    private func columnTitle(_ s: String) -> some View {
+        Text(s).font(AppFont.ui(17, .heavy))
+    }
+
+    @ViewBuilder
     private var openTab: some View {
+        if recents.isEmpty {
+            openEmpty
+        } else {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Recent applications").font(AppFont.ui(12)).foregroundStyle(.secondary)
+                recentList
+                HStack {
+                    Button {
+                        NSDocumentController.shared.openDocument(nil)
+                    } label: {
+                        Label("Choose a File…", systemImage: "folder")
+                    }
+                    Spacer()
+                }
+            }
+        }
+    }
+
+    private var openEmpty: some View {
         VStack(spacing: 14) {
             Spacer()
             Image(systemName: "folder").font(.system(size: 44)).foregroundStyle(Color.accentColor)
-            Text("Open an application you've already started").font(AppFont.ui(15, .bold))
+            Text("Open an application you've already started").font(AppFont.ui(14, .bold))
+                .multilineTextAlignment(.center)
             Text("Clipper opens Markdown (.md) and plain text files. You can also drag a file onto Clipper's icon in the Dock.")
                 .font(AppFont.ui(12)).foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-                .frame(maxWidth: 420)
+                .frame(maxWidth: 280)
             Button {
                 NSDocumentController.shared.openDocument(nil)
             } label: {
@@ -274,9 +291,8 @@ struct WelcomeView: View {
     }
 
     private func details(_ t: TemplateItem) -> String {
-        var parts = ["\(t.questions) questions"]
-        if t.groups > 0 { parts.append("\(t.groups) sections") }
-        if let d = t.entry?.deadline { parts.append("Deadline: \(d)") }
+        var parts = ["\(t.questions) question\(t.questions == 1 ? "" : "s")"]
+        if t.groups > 0 { parts.append("\(t.groups) section\(t.groups == 1 ? "" : "s")") }
         return parts.joined(separator: " · ")
     }
 
@@ -316,11 +332,11 @@ struct WelcomeView: View {
     }
 }
 
-/// File › Welcome Window, to get back to the start screen.
+/// File › New from Template…, which opens the start window (open a recent file, or start from a template).
 struct WelcomeMenuItem: View {
     @Environment(\.openWindow) private var openWindow
     var body: some View {
-        Button("Welcome Window…") { openWindow(id: "welcome") }
+        Button("New from Template…") { openWindow(id: "welcome") }
             .keyboardShortcut("n", modifiers: [.command, .shift])
     }
 }

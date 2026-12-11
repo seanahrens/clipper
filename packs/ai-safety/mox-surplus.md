@@ -7,7 +7,7 @@ generated: 2026-12-10
 
 Surplus: Expression of Interest
 
-Run by Manifund and Mox (Surplus incubator). Questions copied from the form at https://airtable.com/appaxqJfxht7OronH/pag4BXQJgRUkdb6lQ/form as of 2026-12-10. Deadline: none open; the first batch has closed and the form says "We'll let you know when applications open!" This is an expression-of-interest form, not the full application, and it lists no hard limits.
+Run by Manifund and Mox (Surplus incubator). Questions copied from the form at https://airtable.com/appaxqJfxht7OronH/pag4BXQJgRUkdb6lQ/form as of 2026-12-10. This is an expression-of-interest form, not the full application, and it lists no hard limits.
 
 # Expression of interest
 

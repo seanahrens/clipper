@@ -7,7 +7,7 @@ generated: 2026-12-10
 
 BlueDot Rapid Grants
 
-Run by BlueDot Impact. Up to $20,000 for AI safety or biosecurity work; rolling applications, decisions average about 5 days. Questions copied from the form at https://web.miniextensions.com/bcwuoL9jgRCWZjnoj1Yx as of 2026-12-10. Deadline: Rolling.
+Run by BlueDot Impact. Up to $20,000 for AI safety or biosecurity work; rolling applications, decisions average about 5 days. Questions copied from the form at https://web.miniextensions.com/bcwuoL9jgRCWZjnoj1Yx as of 2026-12-10.
 
 # Rapid Grant application
 

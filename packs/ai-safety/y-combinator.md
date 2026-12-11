@@ -7,7 +7,7 @@ generated: 2026-12-10
 
 Y Combinator Application
 
-Run by Y Combinator. Form: https://apply.ycombinator.com/home (requires an account, so the form itself couldn't be read). Built from a third-party breakdown of the YC application (Nick Raushenbush, April 2023, https://nickraushenbush.substack.com/p/y-combinator-application-breakdown) and from questions quoted in YC's own how-to-apply essay; YC changes the questions each batch, so the wording, order, field types and which fields are required here may be out of date. Check it against the real form. Deadline for Winter 2027 (January to March, San Francisco) was November 2 at 8pm PT; late applications are still considered, and later batches can be applied to through Early Decision. Questions: apply@ycombinator.com.
+Run by Y Combinator. Form: https://apply.ycombinator.com/home (requires an account, so the form itself couldn't be read). Built from a third-party breakdown of the YC application (Nick Raushenbush, April 2023, https://nickraushenbush.substack.com/p/y-combinator-application-breakdown) and from questions quoted in YC's own how-to-apply essay; YC changes the questions each batch, so the wording, order, field types and which fields are required here may be out of date. Check it against the real form. Questions: apply@ycombinator.com.
 
 # Company
 

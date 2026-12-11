@@ -7,7 +7,7 @@ generated: 2026-12-10
 
 Short Timelines Orientation Fund (STOF)
 
-Run by BlueDot Impact. Typically $20k to $50k for up to three months of orientation and execution on short-timelines-responsive AI safety work; open until the end of 2026, decisions aimed within 7 working days. Questions copied from the form at https://airtable.com/appeeZXWP0NdMvWYd/pagRPIbZ3DGv1pJIU/form as of 2026-12-10. Word counts below are guidance from the form's help text, not confirmed hard limits. Deadline: 2026-12-31.
+Run by BlueDot Impact. Typically $20k to $50k for up to three months of orientation and execution on short-timelines-responsive AI safety work; decisions aimed within 7 working days. Questions copied from the form at https://airtable.com/appeeZXWP0NdMvWYd/pagRPIbZ3DGv1pJIU/form as of 2026-12-10. Word counts below are guidance from the form's help text, not confirmed hard limits.
 
 # Application
 

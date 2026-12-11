@@ -7,7 +7,7 @@ generated: 2026-12-10
 
 Manifund: Create a Project (new proposal)
 
-Run by Manifund. Form: https://manifund.org/create (requires a Manifund login). Questions copied from the form's source code in the open-source repository (github.com/manifoldmarkets/manifund, app/create/create-project-form.tsx) as of 2026-12-10, not from the live page, so check it against the live form. The Sunlight Fund (see sunlight-fund) takes applications through this same form. Deadline: rolling; you set your own decision deadline (no more than 6 weeks out). The form recommends writing the proposal in your own words, because the home page filters out projects flagged as AI-written. The description editor starts with the six headings below the description question, which is why they appear as the help text there.
+Run by Manifund. Form: https://manifund.org/create (requires a Manifund login). Questions copied from the form's source code in the open-source repository (github.com/manifoldmarkets/manifund, app/create/create-project-form.tsx) as of 2026-12-10, not from the live page, so check it against the live form. The Sunlight Fund (see sunlight-fund) takes applications through this same form. You set your own decision deadline (no more than 6 weeks out). The form recommends writing the proposal in your own words, because the home page filters out projects flagged as AI-written. The description editor starts with the six headings below the description question, which is why they appear as the help text there.
 
 # New proposal
 

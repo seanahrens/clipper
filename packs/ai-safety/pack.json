@@ -4,6 +4,7 @@
   "description": "Application forms for AI safety funding and programs, with every question and character limit ready to fill in.",
   "homepage": "https://github.com/seanahrens/clipper/tree/main/packs/ai-safety",
   "source": "github.com/seanahrens/clipper/packs/ai-safety",
+  "revision": 2,
   "templates": [
     {
       "file": "tailwind.md",
@@ -17,7 +18,6 @@
       "name": "BlueDot Rapid Grants",
       "version": 1,
       "updated": "2026-12-10",
-      "deadline": "Rolling",
       "formURL": "https://web.miniextensions.com/bcwuoL9jgRCWZjnoj1Yx",
       "note": "Copied from the live form, 2026-12-10."
     },
@@ -26,7 +26,6 @@
       "name": "BlueDot Seed Grants",
       "version": 1,
       "updated": "2026-12-10",
-      "deadline": "Rolling",
       "formURL": "https://web.miniextensions.com/1WXbILwEn01N1Rs190o4",
       "note": "Copied from the live form, 2026-12-10."
     },
@@ -35,7 +34,6 @@
       "name": "BlueDot Career Transition Grants",
       "version": 1,
       "updated": "2026-12-10",
-      "deadline": "Rolling",
       "formURL": "https://web.miniextensions.com/PKqIgRSygUHoizZCCXrb",
       "note": "Copied from the live form, 2026-12-10."
     },
@@ -44,7 +42,6 @@
       "name": "BlueDot Short Timelines Orientation Fund",
       "version": 1,
       "updated": "2026-12-10",
-      "deadline": "2026-12-31",
       "formURL": "https://airtable.com/appeeZXWP0NdMvWYd/pagRPIbZ3DGv1pJIU/form",
       "note": "Copied from the live form, 2026-12-10."
     },
@@ -53,7 +50,6 @@
       "name": "BlueDot Incubator Week (interest form)",
       "version": 1,
       "updated": "2026-12-10",
-      "deadline": "Next round not yet open",
       "formURL": "https://airtable.com/appcTLoLNfr8gd8eH/pagu9qB0GZJuQ2JDF/form",
       "note": "Interest form only; the full application isn't open yet."
     },
@@ -62,7 +58,6 @@
       "name": "AI Security Bootcamp",
       "version": 1,
       "updated": "2026-12-10",
-      "deadline": "2026-12-13",
       "formURL": "https://airtable.com/appyq1bBRnK6s7AkM/paglvXzxYAiJclCZX/form",
       "note": "Copied from the live form, 2026-12-10."
     },
@@ -71,7 +66,6 @@
       "name": "EA Funds Transformative AI Fund",
       "version": 1,
       "updated": "2026-12-10",
-      "deadline": "Rolling",
       "formURL": "https://av20jp3z.paperform.co/?fund=Transformative%20AI%20Fund",
       "note": "Copied from the live form, 2026-12-10."
     },
@@ -80,7 +74,6 @@
       "name": "Lightcone Commons",
       "version": 1,
       "updated": "2026-12-10",
-      "deadline": "Rounds; monthly from 2027",
       "formURL": "https://www.lightconecommons.com/apply",
       "note": "Built from the apply page; the form needs an account. Check it against the real form."
     },
@@ -89,7 +82,6 @@
       "name": "Manifund Project Proposal (also Sunlight Fund)",
       "version": 1,
       "updated": "2026-12-10",
-      "deadline": "Rolling",
       "formURL": "https://manifund.org/create",
       "note": "From Manifund's open-source create-project form. The Sunlight Fund uses this same proposal."
     },
@@ -98,7 +90,6 @@
       "name": "Mozilla Fellowship 2027 Letter of Intent",
       "version": 1,
       "updated": "2026-12-10",
-      "deadline": "2026-12-17",
       "formURL": "https://mzl.la/fellowshipsLOI",
       "note": "Copied from the live form, 2026-12-10."
     },
@@ -107,7 +98,6 @@
       "name": "Atlas Ignota Founder in Residence",
       "version": 1,
       "updated": "2026-12-10",
-      "deadline": "Rolling",
       "formURL": "https://jobs.lever.co/convergentresearch/85612542-4f4a-4310-b3a8-2bddb7b4662c/apply",
       "note": "Copied from the live form, 2026-12-10."
     },
@@ -116,7 +106,6 @@
       "name": "GovAI Entrepreneur in Residence",
       "version": 1,
       "updated": "2026-12-10",
-      "deadline": "Rolling",
       "formURL": "https://airtable.com/appFsz7BvpEd3mOQI/pagxW2Hisa8pfy0iJ/form",
       "note": "Copied from the live form, 2026-12-10."
     },
@@ -125,7 +114,6 @@
       "name": "Forethought Founders Fellowship",
       "version": 1,
       "updated": "2026-12-10",
-      "deadline": "Rolling",
       "formURL": "https://forms.gle/tQwq5bG3gSMqd4Bp7",
       "note": "Copied from the live form, 2026-12-10."
     },
@@ -134,7 +122,6 @@
       "name": "Catalyze Impact Incubator (contact form)",
       "version": 1,
       "updated": "2026-12-10",
-      "deadline": "Rolling",
       "formURL": "https://airtable.com/appZBa51aagC7D1OU/pagF4vAHNIhTkuyUt/form",
       "note": "The general contact form behind the incubator's Apply button."
     },
@@ -143,7 +130,6 @@
       "name": "Swan Fellows",
       "version": 1,
       "updated": "2026-12-10",
-      "deadline": "Rolling",
       "formURL": "https://swanfellows.com/apply",
       "note": "Copied from the live form, 2026-12-10."
     },
@@ -152,7 +138,6 @@
       "name": "Fifty Years 5050",
       "version": 1,
       "updated": "2026-12-10",
-      "deadline": "Rolling",
       "formURL": "https://50y.typeform.com/5050-apply",
       "note": "Copied from the live form, 2026-12-10."
     },
@@ -161,7 +146,6 @@
       "name": "Safe AI Fund (SAIF)",
       "version": 1,
       "updated": "2026-12-10",
-      "deadline": "Rolling",
       "formURL": "https://www.saif.vc/request",
       "note": "Copied from the live form, 2026-12-10."
     },
@@ -170,7 +154,6 @@
       "name": "Y Combinator",
       "version": 1,
       "updated": "2026-12-10",
-      "deadline": "Spring 2027 batch, ~2027-02-08",
       "formURL": "https://apply.ycombinator.com/home",
       "note": "Built from a 2023 third-party list; the real form needs an account. Check it against the real form."
     },
@@ -179,7 +162,6 @@
       "name": "Generator Residency (interest form)",
       "version": 1,
       "updated": "2026-12-10",
-      "deadline": "Next round not yet open",
       "formURL": "https://fillout.kairos-project.org/t/2roH3wJZBZus",
       "note": "Interest form only; the full application isn't open."
     },
@@ -188,7 +170,6 @@
       "name": "Constellation Founders Residency (interest form)",
       "version": 1,
       "updated": "2026-12-10",
-      "deadline": "Next round not yet open",
       "formURL": "https://airtable.com/appLCRbyDLocpzInD/pagFbWmqM6D7jX5sB/form",
       "note": "Interest form only; the full application isn't open."
     },
@@ -197,7 +178,6 @@
       "name": "Astra Fellowship (interest form)",
       "version": 1,
       "updated": "2026-12-10",
-      "deadline": "Next round not yet open",
       "formURL": "https://rt78c.share.hsforms.com/2JUUrpa8OQ_6sR5L30HWLSQ",
       "note": "Interest form only; the full application isn't open."
     },
@@ -206,7 +186,6 @@
       "name": "ERA:AI Fellowship (interest form)",
       "version": 1,
       "updated": "2026-12-10",
-      "deadline": "Next round not yet open",
       "formURL": "https://airtable.com/appLFf9mcALpqtdMc/pagW8hyogwk6xpdx5/form",
       "note": "Interest form only; the full application isn't open."
     },
@@ -215,7 +194,6 @@
       "name": "Mox Surplus (interest form)",
       "version": 1,
       "updated": "2026-12-10",
-      "deadline": "Next round not yet open",
       "formURL": "https://airtable.com/appaxqJfxht7OronH/pag4BXQJgRUkdb6lQ/form",
       "note": "Interest form only; the full application isn't open."
     },
@@ -224,7 +202,6 @@
       "name": "Survival and Flourishing Fund",
       "version": 1,
       "updated": "2026-12-10",
-      "deadline": "Rolling; next round not announced",
       "formURL": "https://survivalandflourishing.fund/rolling-application",
       "note": "From SFF's published question preview (updated 2026-11-17); required fields are assumed where the preview doesn't say."
     }

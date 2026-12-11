@@ -7,7 +7,7 @@ generated: 2026-12-10
 
 5050 Application
 
-Run by Fifty Years. Questions copied from the Typeform at https://50y.typeform.com/5050-apply as of 2026-12-10. Form: https://50y.typeform.com/5050-apply. No deadline is shown; the form says "We value speed, so apply early." The US cohort kicks off April 16 and the UK cohort April 2. Each co-founder submits their own application.
+Run by Fifty Years. Questions copied from the Typeform at https://50y.typeform.com/5050-apply as of 2026-12-10. Form: https://50y.typeform.com/5050-apply. The form says "We value speed, so apply early." Each co-founder submits their own application.
 
 # About you
 

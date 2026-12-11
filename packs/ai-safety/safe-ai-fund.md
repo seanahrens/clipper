@@ -7,7 +7,7 @@ generated: 2026-12-10
 
 Safe AI Fund (SAIF): Request Funding
 
-Run by the Safe Artificial Intelligence Fund, an early-stage venture fund for AI safety, security and responsible-deployment startups. Questions copied from https://www.saif.vc/request as of 2026-12-10. Form: https://www.saif.vc/request. Deadline: Rolling (none shown).
+Run by the Safe Artificial Intelligence Fund, an early-stage venture fund for AI safety, security and responsible-deployment startups. Questions copied from https://www.saif.vc/request as of 2026-12-10. Form: https://www.saif.vc/request.
 
 # Request Funding
 

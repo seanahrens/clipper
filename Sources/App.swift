@@ -219,8 +219,9 @@ struct ContentView: View {
     @AppStorage("showSections") private var showInspector = true
     @State private var jumpTo: Int?
     @State private var cursor = 0
-    /// The question at the top of the editor's visible area, so the side panel can follow scrolling.
-    @State private var topSection: Int?
+    /// The question you're on: the one under the editor's reading line while you scroll,
+    /// or the one holding the cursor while you type. The side panel highlights and follows it.
+    @State private var focusSection: Int?
     @State private var panelMode: PanelMode = .sections
     @StateObject private var history = HistoryStore()
     @State private var preview: Snapshot?
@@ -245,7 +246,7 @@ struct ContentView: View {
         let parsed = Parser.parse(document.text, mode: levelMode)
         let templateUpdate = newerTemplate()
         EditorView(text: $document.text, levelMode: levelMode, jumpTo: $jumpTo, cursor: $cursor,
-                   topSection: $topSection, restoreText: $restoreText)
+                   focusSection: $focusSection, restoreText: $restoreText)
             .safeAreaInset(edge: .top, spacing: 0) {
                 if let (marker, item) = templateUpdate, preview == nil {
                     TemplateUpdateBanner(item: item, onShow: { showTemplateChanges = true },
@@ -290,14 +291,20 @@ struct ContentView: View {
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
                     Divider()
-                    switch panelMode {
-                    case .sections:
-                        SectionListView(parsed: parsed, cursor: cursor, topSection: topSection, jumpTo: $jumpTo, fileURL: fileURL)
-                    case .history:
-                        HistoryPanel(store: history, preview: $preview,
-                                     currentLength: document.text.count, hasFile: fileURL != nil)
+                    // The content always fills the rest of the panel, so the switch above stays
+                    // pinned at the top even when there's nothing to show yet.
+                    Group {
+                        switch panelMode {
+                        case .sections:
+                            SectionListView(parsed: parsed, cursor: cursor, focusSection: focusSection, jumpTo: $jumpTo, fileURL: fileURL)
+                        case .history:
+                            HistoryPanel(store: history, preview: $preview,
+                                         currentLength: document.text.count, hasFile: fileURL != nil)
+                        }
                     }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
+                .frame(maxHeight: .infinity, alignment: .top)
                 .inspectorColumnWidth(min: 220, ideal: 290, max: 440)
             }
             .focusedSceneValue(\.panelMode, $panelMode)
@@ -444,12 +451,52 @@ extension ContentView {
 struct SectionListView: View {
     let parsed: ParsedDocument
     let cursor: Int
-    /// The question at the top of the editor; the list scrolls to keep it in view.
-    let topSection: Int?
+    /// The question you're on (see ContentView); highlighted, and kept in view.
+    let focusSection: Int?
     @Binding var jumpTo: Int?
     let fileURL: URL?
     /// Groups the user has collapsed; everything starts expanded. Saved per file.
     @State private var collapsed: Set<String> = []
+    /// Where each row and the list sit on screen, to tell whether a row is comfortably in view.
+    /// A plain object so recording positions while scrolling doesn't redraw the list.
+    @State private var frames = RowFrames()
+    /// While the pointer is over the list, it holds still so it never moves under you.
+    @State private var hovering = false
+
+    final class RowFrames { var rows: [Int: CGRect] = [:]; var list: CGRect = .zero }
+
+    /// Scrolls the list only if the focused row is outside the comfortable middle band,
+    /// and then places it a third of the way down, clear of the pinned group header.
+    private func follow(_ id: Int?, _ proxy: ScrollViewProxy) {
+        guard let id, !hovering, !inBand(id) else { return }
+        if frames.rows[id] == nil {
+            proxy.scrollTo(id, anchor: UnitPoint(x: 0.5, y: 0.33))  // far away: go straight there
+        } else {
+            withAnimation(.easeInOut(duration: 0.25)) { proxy.scrollTo(id, anchor: UnitPoint(x: 0.5, y: 0.33)) }
+        }
+        settle(id, proxy, tries: 4)
+    }
+
+    /// The list guesses the height of rows it hasn't drawn yet, so a long jump can land
+    /// short. Each pass draws more of them; a few quick passes put the row exactly in place
+    /// (or the list at its end, for the last questions).
+    private func settle(_ id: Int, _ proxy: ScrollViewProxy, tries: Int) {
+        guard tries > 0 else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (tries == 4 ? 0.3 : 0.1)) {
+            guard !hovering, !inBand(id) else { return }
+            let before = frames.rows[id]
+            proxy.scrollTo(id, anchor: UnitPoint(x: 0.5, y: 0.33))
+            DispatchQueue.main.async {
+                if frames.rows[id] == nil || frames.rows[id] != before { settle(id, proxy, tries: tries - 1) } // stop once it no longer moves
+            }
+        }
+    }
+
+    private func inBand(_ id: Int) -> Bool {
+        let list = frames.list
+        guard let row = frames.rows[id], list.height > 0 else { return false }
+        return row.minY >= list.minY + list.height * 0.15 && row.maxY <= list.minY + list.height * 0.8
+    }
 
     private static let collapsedKey = "CollapsedSections"
     private var storageKey: String? { fileURL?.resolvingSymlinksInPath().path }
@@ -505,6 +552,7 @@ struct SectionListView: View {
             }
             .buttonStyle(.plain)
             .id(s.id)
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frames.rows[s.id] = $0 }
             .listRowBackground(
                     s.id == current
                         ? RoundedRectangle(cornerRadius: 6).fill(Color.accentColor.opacity(0.12))
@@ -513,7 +561,7 @@ struct SectionListView: View {
     }
 
     var body: some View {
-        let current = parsed.section(containing: cursor)?.id
+        let current = focusSection ?? parsed.section(containing: cursor)?.id
         VStack(spacing: 0) {
             if !parsed.sections.isEmpty {
                 ProgressHeader(sections: parsed.sections)
@@ -524,6 +572,7 @@ struct SectionListView: View {
                     "No headings yet",
                     systemImage: "number",
                     description: Text("Start a line with # to add a question. Text below it is counted until the next heading. Put a limit in the heading, like (500 chars) or (150 words). Wrap an answer in ?? … ?? if it needs review, or !! … !! if it's a work in progress."))
+                    .frame(maxHeight: .infinity) // keeps the footer at the bottom
             } else {
                 ScrollViewReader { proxy in
                 List {
@@ -562,10 +611,12 @@ struct SectionListView: View {
                 .scrollContentBackground(.hidden)
                 // Follow the editor: as you scroll the document, the questions you're
                 // looking at stay in view here.
-                .onChange(of: topSection) { _, id in
-                    guard let id else { return }
-                    withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(id, anchor: UnitPoint(x: 0.5, y: 0.15)) }
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frames.list = $0 }
+                .onHover { inside in
+                    hovering = inside
+                    if !inside { follow(focusSection, proxy) } // catch up once you move away
                 }
+                .onChange(of: focusSection) { _, id in follow(id, proxy) }
                 }
             }
             Divider()
@@ -904,7 +955,7 @@ struct EditorView: NSViewRepresentable {
     var levelMode: Int
     @Binding var jumpTo: Int?
     @Binding var cursor: Int
-    @Binding var topSection: Int?
+    @Binding var focusSection: Int?
     @Binding var restoreText: String?
 
     static let inset = NSSize(width: 28, height: 22)
@@ -1029,13 +1080,29 @@ struct EditorView: NSViewRepresentable {
         func recentlyPushed(_ text: String) -> Bool { pushedHashes.contains(text.hashValue) }
 
         /// Reports which question sits at the top of the visible area (only when it changes).
+        /// When you last typed or moved the cursor; scrolling right after that is the editor
+        /// keeping the cursor in view, so the cursor's question stays the focus.
+        var lastCaretMove = Date.distantPast
+
+        /// While you scroll, the focused question is the last one whose heading has passed a
+        /// reading line a third of the way down the editor. Over the last screenful the line
+        /// slides to the bottom, so the final questions (which can never scroll up to it)
+        /// still each become the focus, and the last one is at the very end.
         @objc func didScroll() {
-            guard let tv = textView, let lm = tv.layoutManager, let tc = tv.textContainer else { return }
-            let probe = NSPoint(x: EditorView.inset.width, y: tv.visibleRect.minY + EditorView.inset.height)
+            guard Date().timeIntervalSince(lastCaretMove) > 0.4,
+                  let tv = textView, let lm = tv.layoutManager, let tc = tv.textContainer,
+                  let clip = tv.enclosingScrollView?.contentView else { return }
+            let visible = tv.visibleRect
+            let maxScroll = max(0, clip.documentRect.height - clip.bounds.height)
+            let remaining = max(0, clip.documentRect.maxY - clip.documentVisibleRect.maxY)
+            let span = min(visible.height, maxScroll)
+            let endProgress = span > 0 ? 1 - min(1, remaining / span) : 0
+            let fraction = 1.0 / 3 + (0.97 - 1.0 / 3) * endProgress
+            let probe = NSPoint(x: EditorView.inset.width, y: visible.minY + visible.height * fraction)
             let glyph = lm.glyphIndex(for: probe, in: tc)
             let loc = lm.characterIndexForGlyph(at: glyph)
             let id = tv.sections.last(where: { $0.headingRange.location <= loc })?.id ?? tv.sections.first?.id
-            if parent.topSection != id { parent.topSection = id }
+            if parent.focusSection != id { parent.focusSection = id }
         }
 
         init(_ parent: EditorView) {
@@ -1097,8 +1164,11 @@ struct EditorView: NSViewRepresentable {
             }
             DebugLog.shared.add("selection -> \(NSStringFromRange(tv.selectedRange())) via \(source)" +
                                 (source == "other" ? " stack: \(DebugLog.shortStack())" : ""))
+            lastCaretMove = Date()
+            let id = tv.sections.last(where: { $0.headingRange.location <= loc })?.id ?? tv.sections.first?.id
             DispatchQueue.main.async {
                 if self.parent.cursor != loc { self.parent.cursor = loc }
+                if self.parent.focusSection != id { self.parent.focusSection = id }
             }
         }
 

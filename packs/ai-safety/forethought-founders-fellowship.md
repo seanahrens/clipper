@@ -7,7 +7,7 @@ generated: 2026-12-10
 
 Forethought Founders Fellowship: Expression of Interest
 
-Run by Forethought. Questions copied from the form at https://forms.gle/tQwq5bG3gSMqd4Bp7 as of 2026-12-10. Deadline: Rolling (no application deadline). The form says submissions are reviewed periodically and, by default, you won't hear back unless you seem an unusually good fit. The form lists no hard limits.
+Run by Forethought. Questions copied from the form at https://forms.gle/tQwq5bG3gSMqd4Bp7 as of 2026-12-10. The form says submissions are reviewed periodically and, by default, you won't hear back unless you seem an unusually good fit. The form lists no hard limits.
 
 # Expression of interest
 

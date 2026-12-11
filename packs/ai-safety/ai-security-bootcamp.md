@@ -7,7 +7,7 @@ generated: 2026-12-10
 
 AI Security Bootcamp (AISB) Application
 
-Run by AI Security Bootcamp (aisb.dev). A free, fully funded 7-day in-person programme for security professionals; the form is rolling and you are considered for the next cohort in each location you pick. The London cohort (Feb 7-13, 2027) closes 13 December 2026, 11:59pm AoE. Questions copied from the form at https://airtable.com/appyq1bBRnK6s7AkM/paglvXzxYAiJclCZX/form as of 2026-12-10. The form takes about 15 minutes. Deadline: 2026-12-13.
+Run by AI Security Bootcamp (aisb.dev). A free, fully funded 7-day in-person programme for security professionals; the form is rolling and you are considered for the next cohort in each location you pick. Questions copied from the form at https://airtable.com/appyq1bBRnK6s7AkM/paglvXzxYAiJclCZX/form as of 2026-12-10. The form takes about 15 minutes.
 
 # Application
 

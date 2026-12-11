@@ -16,6 +16,9 @@ struct PackManifest: Codable, Equatable {
     var homepage: String?
     /// Where this pack now lives, if it moved. Installed copies switch to it on their next check.
     var source: String?
+    /// Raise this to make every installed copy re-download the pack's files without marking
+    /// any template as updated (for edits that aren't changes to the questions, like intros).
+    var revision: Int?
     var templates: [Entry]
 
     struct Entry: Codable, Equatable {
@@ -23,7 +26,6 @@ struct PackManifest: Codable, Equatable {
         var name: String
         var version: Int
         var updated: String?    // e.g. "2026-12-10", shown as "Updated …"
-        var deadline: String?   // free text, e.g. "Rolling" or "2027-01-15"
         var formURL: String?    // the official form
         var note: String?       // what changed in this version
         var id: String { (file as NSString).deletingPathExtension }
@@ -565,8 +567,8 @@ final class TemplateLibrary: ObservableObject {
 
     /// Opens the welcome window (where the library lives) through its menu item.
     static func showWelcome() {
-        guard let file = NSApp.mainMenu?.items.first(where: { $0.submenu?.items.contains { $0.title.hasPrefix("Welcome Window") } == true })?.submenu,
-              let i = file.items.firstIndex(where: { $0.title.hasPrefix("Welcome Window") }) else { return }
+        guard let file = NSApp.mainMenu?.items.first(where: { $0.submenu?.items.contains { $0.title.hasPrefix("New from Template") } == true })?.submenu,
+              let i = file.items.firstIndex(where: { $0.title.hasPrefix("New from Template") }) else { return }
         file.performActionForItem(at: i)
     }
 

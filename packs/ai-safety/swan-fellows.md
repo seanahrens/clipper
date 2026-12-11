@@ -7,7 +7,7 @@ generated: 2026-12-10
 
 Swan Fellows: Express Interest
 
-Run by Swan Fellows. The November cohort deadline (15 November) has passed and applications are rolling; this is the express-interest form for the next cohort. Questions copied from the form at https://swanfellows.com/apply as of 2026-12-10. Program page: https://swanfellows.com/. Deadline: none currently.
+Run by Swan Fellows. This is the express-interest form for the next cohort. Questions copied from the form at https://swanfellows.com/apply as of 2026-12-10. Program page: https://swanfellows.com/.
 
 # Express interest
 

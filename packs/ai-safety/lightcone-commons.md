@@ -7,7 +7,7 @@ generated: 2026-12-10
 
 Lightcone Commons: Application
 
-Run by Lightcone Commons, which connects funders with projects. Apply at https://www.lightconecommons.com/apply. Built from the program page; the form itself couldn't be read (it sits behind an account sign-in and I didn't create one), so check it against the real form. The page says the application has four required sections, that the first three can be structured however you want, and that the application is a live-editable collaborative document you can keep editing after you submit. Field types, limits and the logistics sub-questions aren't described on the page. Deadline: none stated; evaluators consider proposals once a round begins.
+Run by Lightcone Commons, which connects funders with projects. Apply at https://www.lightconecommons.com/apply. Built from the program page; the form itself couldn't be read (it sits behind an account sign-in and I didn't create one), so check it against the real form. The page says the application has four required sections, that the first three can be structured however you want, and that the application is a live-editable collaborative document you can keep editing after you submit. Field types, limits and the logistics sub-questions aren't described on the page. Evaluators consider proposals once a round begins.
 
 # Application
 

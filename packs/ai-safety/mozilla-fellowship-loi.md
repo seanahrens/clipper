@@ -7,7 +7,7 @@ generated: 2026-12-10
 
 Mozilla Foundation Fellowships 2027/2028: Letter of Intent
 
-Run by the Mozilla Foundation. Form: https://mzl.la/fellowshipsLOI (opens a FormAssembly form). Deadline: 17 December 2026, 11:59 PM Pacific (UTC-8). Questions copied from the form at https://mzl.la/fellowshipsLOI as of 2026-12-10. The form recommends reading the full RFP first: https://assets.mofoprod.net/network/documents/PUBLIC_2027_2028_Fellowship_RFP-3.pdf. Word limits shown are enforced by the form's word counters. The form also shows dead-end screens (location not eligible; project outside the call's focus) that are not questions and are left out. The form also has a screen for projects it judges outside this year's focus.
+Run by the Mozilla Foundation. Form: https://mzl.la/fellowshipsLOI (opens a FormAssembly form). Questions copied from the form at https://mzl.la/fellowshipsLOI as of 2026-12-10. The form recommends reading the full RFP first: https://assets.mofoprod.net/network/documents/PUBLIC_2027_2028_Fellowship_RFP-3.pdf. Word limits shown are enforced by the form's word counters. The form also shows dead-end screens (location not eligible; project outside the call's focus) that are not questions and are left out. The form also has a screen for projects it judges outside this year's focus.
 
 # Applicant information
 

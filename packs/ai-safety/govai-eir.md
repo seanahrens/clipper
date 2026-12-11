@@ -7,7 +7,7 @@ generated: 2026-12-10
 
 GovAI Entrepreneur-in-Residence Expression of Interest
 
-Run by GovAI. Questions copied from the form at https://airtable.com/appFsz7BvpEd3mOQI/pagxW2Hisa8pfy0iJ/form as of 2026-12-10. Deadline: Rolling. Word counts below are shown on the form as "Max" but are put in the help line because the form's own enforcement could not be confirmed.
+Run by GovAI. Questions copied from the form at https://airtable.com/appFsz7BvpEd3mOQI/pagxW2Hisa8pfy0iJ/form as of 2026-12-10. Word counts below are shown on the form as "Max" but are put in the help line because the form's own enforcement could not be confirmed.
 
 # About you
 

@@ -7,7 +7,7 @@ generated: 2026-12-10
 
 Atlas Ignota Founder in Residence
 
-Run by Convergent Research (Atlas). Questions copied from the form at https://jobs.lever.co/convergentresearch/85612542-4f4a-4310-b3a8-2bddb7b4662c/apply as of 2026-12-10. Deadline: none shown. The form lists no character or word limits and gives no options for the last question.
+Run by Convergent Research (Atlas). Questions copied from the form at https://jobs.lever.co/convergentresearch/85612542-4f4a-4310-b3a8-2bddb7b4662c/apply as of 2026-12-10. The form lists no character or word limits and gives no options for the last question.
 
 # Application
 

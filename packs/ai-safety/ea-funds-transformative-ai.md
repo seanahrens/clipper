@@ -7,7 +7,7 @@ generated: 2026-12-10
 
 EA Funds: Transformative AI Fund
 
-Run by EA Funds (Centre for Effective Altruism). Questions copied from the form at https://av20jp3z.paperform.co/?fund=Transformative%20AI%20Fund as of 2026-12-10. This is one shared form for several funds, so only the questions that appear when you choose the Transformative AI Fund are included here; the form's Animal Welfare and EA Infrastructure branches are left out. Deadline: rolling ("We are always open to applications"). Long help texts are lightly trimmed; example lists were dropped.
+Run by EA Funds (Centre for Effective Altruism). Questions copied from the form at https://av20jp3z.paperform.co/?fund=Transformative%20AI%20Fund as of 2026-12-10. This is one shared form for several funds, so only the questions that appear when you choose the Transformative AI Fund are included here; the form's Animal Welfare and EA Infrastructure branches are left out. Long help texts are lightly trimmed; example lists were dropped.
 
 # Application
 

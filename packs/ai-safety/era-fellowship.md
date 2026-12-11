@@ -7,7 +7,7 @@ generated: 2026-12-10
 
 ERA:AI Fellowship: Expression of Interest
 
-Run by ERA (Cambridge, UK). Applications for the Winter 2027 fellowship have closed; this is the expression-of-interest form for future rounds. Questions copied from the form at https://airtable.com/appLFf9mcALpqtdMc/pagW8hyogwk6xpdx5/form as of 2026-12-10. Program page: https://erafellowship.org/. Deadline: none currently.
+Run by ERA (Cambridge, UK). This is the expression-of-interest form for future rounds. Questions copied from the form at https://airtable.com/appLFf9mcALpqtdMc/pagW8hyogwk6xpdx5/form as of 2026-12-10. Program page: https://erafellowship.org/.
 
 # Expression of Interest
 

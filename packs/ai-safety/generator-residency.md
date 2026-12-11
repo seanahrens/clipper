@@ -7,7 +7,7 @@ generated: 2026-12-10
 
 Generator Residency: Expression of Interest
 
-Run by Kairos with Constellation. The Winter 2027 round closed on 1 November 2026; this is the sign-up form for the next round. Questions copied from the form at https://fillout.kairos-project.org/t/2roH3wJZBZus as of 2026-12-10. Program page: https://generatorresidency.org/. Deadline: none currently.
+Run by Kairos with Constellation. This is the sign-up form for the next round. Questions copied from the form at https://fillout.kairos-project.org/t/2roH3wJZBZus as of 2026-12-10. Program page: https://generatorresidency.org/.
 
 # Expression of Interest
 
