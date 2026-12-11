@@ -40,6 +40,9 @@ struct TemplateItem: Identifiable, Hashable {
     let entry: PackManifest.Entry?
     let questions: Int
     let groups: Int
+    /// When the template's questions were copied from the form: the header's
+    /// "generated" date, or the pack's "updated" date.
+    let generated: Date?
 
     static func == (a: TemplateItem, b: TemplateItem) -> Bool { a.id == b.id && a.entry == b.entry }
     func hash(into h: inout Hasher) { h.combine(id) }
@@ -150,10 +153,14 @@ final class TemplateLibrary: ObservableObject {
 
     private static func item(url: URL, id: String, name: String, source: TemplateItem.Source,
                              entry: PackManifest.Entry?) -> TemplateItem {
-        let parsed = Parser.parse((try? String(contentsOf: url, encoding: .utf8)) ?? "", mode: 0)
+        let text = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+        let parsed = Parser.parse(text, mode: 0)
+        let day = DateFormatter(); day.dateFormat = "yyyy-MM-dd"; day.locale = Locale(identifier: "en_US_POSIX")
+        let generated = (Parser.frontmatter(text)["generated"] ?? entry?.updated).flatMap { day.date(from: String($0.prefix(10))) }
         return TemplateItem(id: id, name: name, url: url, source: source, entry: entry,
                             questions: parsed.sections.count,
-                            groups: Set(parsed.sections.compactMap(\.groupID)).count)
+                            groups: Set(parsed.sections.compactMap(\.groupID)).count,
+                            generated: generated)
     }
 
     private static func loadPack(_ dir: URL) -> InstalledPack? {

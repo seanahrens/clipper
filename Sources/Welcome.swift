@@ -266,6 +266,7 @@ struct WelcomeView: View {
                         }
                     }
                     Text(details(t)).font(AppFont.ui(11)).foregroundStyle(.secondary)
+                    if let g = t.generated { age(g) }
                 }
                 Spacer()
                 if let url = TemplateLibrary.webURL(t.entry?.formURL) {
@@ -287,8 +288,19 @@ struct WelcomeView: View {
         var parts = ["\(t.questions) questions"]
         if t.groups > 0 { parts.append("\(t.groups) sections") }
         if let d = t.entry?.deadline { parts.append("Deadline: \(d)") }
-        if let u = t.entry?.updated { parts.append("Form as of \(u)") }
         return parts.joined(separator: " · ")
+    }
+
+    /// How old the template's questions are. Forms change, so older copies are flagged.
+    private func age(_ generated: Date) -> some View {
+        let days = Calendar.current.dateComponents([.day], from: generated, to: Date()).day ?? 0
+        let when = days < 1 ? "today" : RelativeDateTimeFormatter().localizedString(for: generated, relativeTo: Date())
+        let stale = days > 90
+        return Label(stale ? "Copied from the form \(when): check it against the real form" : "Copied from the form \(when)",
+                     systemImage: stale ? "exclamationmark.triangle.fill" : "clock")
+            .font(AppFont.ui(11))
+            .foregroundStyle(stale ? AnyShapeStyle(Color.orange) : AnyShapeStyle(.secondary))
+            .help(generated.formatted(date: .long, time: .omitted))
     }
 
     private var addPackSheet: some View {
