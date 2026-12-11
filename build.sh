@@ -22,7 +22,7 @@ ASSET="Applier.zip"
 cp -R Resources/Fonts "$APP/Contents/Resources/Fonts"
 cp -R Resources/Templates "$APP/Contents/Resources/Templates"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
-cp Resources/Icon/wordmark.svg "$APP/Contents/Resources/wordmark.svg"
+cp Resources/Icon/wordmark.svg Resources/Icon/pliers.svg "$APP/Contents/Resources/"
 
 if [ -n "$EDITION" ]; then
   ED="editions/$EDITION.json"

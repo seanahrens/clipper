@@ -5,6 +5,7 @@
 - `Applier-wordmark-transparent.svg`: the APPLIER wordmark, for light or dark backgrounds (README).
 - `Applier-wordmark-on-black.svg`: the same on a dark panel, for social previews and the like.
 - `wordmark.svg`: the transparent wordmark trimmed to its edges, shown in the welcome window.
+- `pliers.svg`: just the wordmark's horizontal pliers, trimmed, shown at the left of each document's toolbar.
 
 To rebuild `Resources/AppIcon.icns` (adds the macOS drop shadow at every size):
 

@@ -319,6 +319,12 @@ struct ContentView: View {
             }
             .onChange(of: showInspector) { _, shown in if !shown { preview = nil } }
             .toolbar {
+                if #available(macOS 26, *) {
+                    ToolbarItem(placement: .navigation) { BrandPliers() }
+                        .sharedBackgroundVisibility(.hidden)   // a mark, not a button: no glass capsule
+                } else {
+                    ToolbarItem(placement: .navigation) { BrandPliers() }
+                }
                 ToolbarItem {
                     Picker("Questions", selection: $levelMode) {
                         Text("Questions: Auto").tag(0)
@@ -348,6 +354,21 @@ struct ContentView: View {
                     .help("Show or hide the section counts")
                 }
             }
+    }
+}
+
+/// The horizontal pliers from the APPLIER wordmark, shown at the left of each document's toolbar.
+struct BrandPliers: View {
+    static let image: NSImage? = Bundle.main.url(forResource: "pliers", withExtension: "svg")
+        .flatMap(NSImage.init(contentsOf:))
+    var body: some View {
+        if let image = Self.image {
+            Image(nsImage: image).resizable().scaledToFit()
+                .frame(height: 13)
+                .padding(.horizontal, 6)
+                .accessibilityLabel("Applier")
+                .allowsHitTesting(false)
+        }
     }
 }
 
