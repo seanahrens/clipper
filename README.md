@@ -16,6 +16,8 @@ Needs macOS 15 (Sequoia) or later. Works on Apple silicon and Intel Macs.
 
 To install, unzip the download and drag **Clipper** into your **Applications** folder.
 It's signed and notarized by Apple, so it opens with a normal double-click.
+Clipper keeps itself up to date: when a new version is out, it downloads it in the
+background and asks whether to restart now or install it the next time you quit.
 
 ### Already have Clipper? Add the AI Safety pack
 
@@ -97,6 +99,7 @@ Suggestions for the AI Safety pack are welcome: open an issue or a pull request 
 EDITION=ai-safety ./build.sh   # build/ai-safety/Clipper.app
 ./install.sh                   # install to /Applications (asks before restarting a running Clipper)
 ./release.sh                   # signed, notarized dist/Clipper.zip and dist/Clipper-AI-Safety.zip
+                               # bump VERSION first; publishing a GitHub release with them updates everyone
 ```
 
 An edition is the standard app plus `editions/<name>.json`, which names packs from `packs/` to

@@ -144,6 +144,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         updateTimer = Timer.scheduledTimer(withTimeInterval: 1800, repeats: true) { _ in
             Task { @MainActor in await TemplateLibrary.shared.checkForUpdates() }
         }
+        MainActor.assumeIsolated { Updater.shared.start() }
     }
 
     func applicationWillResignActive(_ notification: Notification) {
@@ -151,6 +152,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     func applicationWillTerminate(_ notification: Notification) {
         NotificationCenter.default.post(name: Self.flushNotification, object: nil)
+        MainActor.assumeIsolated { Updater.shared.installStaged() } // an update you chose to install later
     }
 }
 
@@ -166,6 +168,7 @@ struct ClipperApp: App {
         .commands {
             HistoryCommands()
             CommandGroup(after: .saveItem) { SaveAsTemplateMenuItem() }
+            CommandGroup(after: .appInfo) { CheckForUpdatesMenuItem() }
             CommandGroup(replacing: .help) {
                 HelpMenuItem()
             }

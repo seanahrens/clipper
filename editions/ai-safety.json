@@ -1,5 +1,6 @@
 {
   "name": "AI Safety edition: funding and program applications included.",
+  "asset": "Clipper-AI-Safety.zip",
   "packs": [
     { "folder": "ai-safety", "source": "github.com/seanahrens/clipper/packs/ai-safety" }
   ]

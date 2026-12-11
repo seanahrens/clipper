@@ -113,3 +113,4 @@ check(Parser.documentTitle("<!-- clipper-template: ai-safety/tailwind v1 -->\nPr
 check(Parser.documentTitle("\n\n") == nil && Parser.documentTitle(String(repeating: "word ", count: 30)) == nil, "no title for empty doc or long paragraph")
 check(Parser.documentTitle("# A/B test plan\n") == "A-B test plan", "slash made file-safe")
 check(Parser.documentTitle("# .hidden\n") == "hidden", "no hidden-file names")
+check(Updater.isNewer("0.10.0", than: "0.9.2") && Updater.isNewer("0.2.1", than: "0.2.0") && !Updater.isNewer("0.2.0", than: "0.2.0") && !Updater.isNewer("0.1.9", than: "0.2"), "version comparison")
