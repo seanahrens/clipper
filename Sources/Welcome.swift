@@ -12,6 +12,9 @@ struct WelcomeView: View {
     @State private var tab: Tab = .templates
     @State private var addingPack = false
     @State private var packLink = ""
+    /// The welcome window opens by itself at launch; only then should restored
+    /// documents close it. Opened later from the File menu, it stays.
+    private static var launchCheckDone = false
 
     enum Tab: Hashable { case recent, templates, open }
 
@@ -20,7 +23,7 @@ struct WelcomeView: View {
             header
             Picker("", selection: $tab) {
                 if !recents.isEmpty { Text("Recent").tag(Tab.recent) }
-                Text("Templates").tag(Tab.templates)
+                Text("New").tag(Tab.templates)
                 Text("Open").tag(Tab.open)
             }
             .pickerStyle(.segmented)
@@ -51,8 +54,11 @@ struct WelcomeView: View {
                 .filter { FileManager.default.fileExists(atPath: $0.path) }
                 .prefix(10).map { $0 }
             tab = recents.isEmpty ? .templates : .recent
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                if !NSDocumentController.shared.documents.isEmpty { dismissWindow(id: "welcome") }
+            if !Self.launchCheckDone {
+                Self.launchCheckDone = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                    if !NSDocumentController.shared.documents.isEmpty { dismissWindow(id: "welcome") }
+                }
             }
         }
     }
@@ -145,8 +151,7 @@ struct WelcomeView: View {
                             }
                         }
                     }
-                    sectionHeader("Built-in")
-                    blankRow
+                    Color.clear.frame(height: 14)
                     ForEach(library.builtIns) { templateRow($0) }
                 }
             }
@@ -165,27 +170,6 @@ struct WelcomeView: View {
                 }
             }
         }
-    }
-
-    private var blankRow: some View {
-        Button {
-            newDocument(MarkdownDocument())
-            dismissWindow(id: "welcome")
-        } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "doc").font(.system(size: 22)).foregroundStyle(Color.accentColor)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Blank Application").font(AppFont.ui(13, .bold))
-                    Text("Start from an empty page").font(AppFont.ui(11)).foregroundStyle(.secondary)
-                }
-                Spacer()
-                Image(systemName: "chevron.right").foregroundStyle(.tertiary)
-            }
-            .padding(12)
-            .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.05)))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
     }
 
     // MARK: Open

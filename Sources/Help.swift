@@ -117,7 +117,7 @@ struct HelpView: View {
             para("Got a form that isn't in a template yet? An AI assistant (ChatGPT, Claude, Gemini or similar) can convert it into Clipper's format in a minute.")
             bullet("**1.** Copy the prompt below.")
             bullet("**2.** Paste it into the AI, then add the form: paste its **link**, or attach a **PDF** of it, or attach the page saved from your browser (File › Save Page As…).")
-            bullet("**3.** Copy the AI's answer into **New Blank Application**, then check it against the real form.")
+            bullet("**3.** Copy the AI's answer into a new document (**File › New**), then check it against the real form.")
             bullet("**4.** If you'll reuse it, choose **File › Save as Template…**.")
             HStack {
                 Text("The prompt").font(AppFont.ui(14, .bold))
