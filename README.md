@@ -1,6 +1,6 @@
 # Clipper
 
-A Mac app for writing applications that counts the characters or words in every answer as you type, marks which answers are done, and keeps every version of your work.
+A Mac app for writing funding (or fellowship/job) applications that counts the characters or words in every answer as you type, marks which answers are done, and keeps every version of your work.
 
 ![A Project Tailwind application in Clipper, partly filled in, with live character counts and a progress panel](docs/tailwind-application.jpg)
 
