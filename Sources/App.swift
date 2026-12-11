@@ -139,7 +139,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Task { @MainActor in
             let lib = TemplateLibrary.shared
             lib.seedEdition()
-            await lib.checkForUpdates()
+            // Right after an app update, check packs now rather than waiting out the interval.
+            await lib.checkForUpdates(force: TemplateLibrary.isFirstRunOfThisVersion)
+        }
+        // Closing the last window brings back the welcome window, so the app is never
+        // left running with nothing on screen. (Quitting exits before the delay ends.)
+        NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: .main) { note in
+            guard let closing = note.object as? NSWindow,
+                  NSDocumentController.shared.document(for: closing) != nil else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                let open = NSApp.windows.contains { $0 !== closing && $0.isVisible && !($0 is NSPanel) && $0.canBecomeMain }
+                if !open { TemplateLibrary.showWelcome() }
+            }
         }
         updateTimer = Timer.scheduledTimer(withTimeInterval: 1800, repeats: true) { _ in
             Task { @MainActor in await TemplateLibrary.shared.checkForUpdates() }
@@ -319,14 +330,6 @@ struct ContentView: View {
                         Label("Help", systemImage: "questionmark.circle")
                     }
                     .help("How Clipper works")
-                }
-                ToolbarItem {
-                    Button {
-                        panelMode = panelMode == .history ? .sections : .history
-                    } label: {
-                        Label("History", systemImage: "clock.arrow.circlepath")
-                    }
-                    .help("Save history: browse and restore earlier versions")
                 }
                 ToolbarItem {
                     Button { showInspector.toggle() } label: {
