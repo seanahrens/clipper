@@ -474,7 +474,8 @@ final class TemplateLibrary: ObservableObject {
         do {
             let m = try await fetchManifest(base)
             let existing = packs.first { $0.id == m.id }
-            if let existing, let old = existing.state.source, old != base.absoluteString {
+            if let existing, existing.state.source != base.absoluteString {
+                let old = existing.state.source ?? "a copy built into Applicata (no update source)"
                 // Same pack id from somewhere else: never a routine update.
                 let w = NSAlert()
                 w.alertStyle = .critical
