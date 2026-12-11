@@ -1,10 +1,10 @@
 #!/bin/zsh
-# Installs (or updates) Applicata in /Applications from build/.
+# Installs (or updates) Applicata in /Applications from build/ (EDITION=ai-safety for that edition).
 # Quits the running app gracefully first (it saves on quit), then reopens
 # whatever document you name, e.g. ./install.sh "Project Tailwind Funding Proposal.md"
 set -e
 cd "$(dirname "$0")"
-SRC="build/Applicata.app"
+SRC="build${EDITION:+/$EDITION}/Applicata.app"   # EDITION=ai-safety ./install.sh for the AI Safety edition
 DEST="/Applications/Applicata.app"
 [ -d "$SRC" ] || { echo "No build found. Run ./build.sh first."; exit 1; }
 
