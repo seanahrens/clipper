@@ -1,6 +1,6 @@
 # Clipper for AI Safety
 
-**Write your AI safety funding and program applications on a Mac, with forms from 25 funders and programs already set up.**
+**Write your AI safety funding and program applications on a Mac, with 25 forms from AI safety funders and programs already set up.**
 
 Clipper comes with every question and every character or word limit from the real application
 forms, in order, ready for your answers. You get a live count for each question as you write,
