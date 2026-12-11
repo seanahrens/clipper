@@ -1,3 +1,10 @@
+---
+name: Project Tailwind Funding Proposal
+application: Application Form Only Available Via a CG Staff Member
+info: https://coefficientgiving.org/tailwind/
+generated: 2026-12-01
+---
+
 Project Tailwind: Funding Proposal
 
 Questions copied from the Coefficient Giving Fillout form. Only three fields have a hard limit (1,400, 2,100 and 2,100 characters); word counts in the help text are guidance only.

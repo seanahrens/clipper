@@ -121,9 +121,12 @@ enum Parser {
     /// The application's name: its first line of text (skipping blank lines and the
     /// template marker), with any leading #s removed. Documents are named after it.
     static func documentTitle(_ text: String) -> String? {
-        for raw in text.split(separator: "\n", omittingEmptySubsequences: false).prefix(40) {
+        var inFrontmatter = false, seenText = false
+        for raw in text.split(separator: "\n", omittingEmptySubsequences: false).prefix(60) {
             let line = raw.trimmingCharacters(in: .whitespaces)
-            if line.isEmpty || line.hasPrefix("<!--") { continue }
+            // A "---" block at the top holds the template's links (name, application, info…).
+            if line == "---", inFrontmatter || !seenText { inFrontmatter.toggle(); seenText = true; continue }
+            if inFrontmatter || line.isEmpty || line.hasPrefix("<!--") { continue }
             let isHeading = line.hasPrefix("#")
             var title = line.drop { $0 == "#" }.trimmingCharacters(in: .whitespaces)
             // Safe as a file name: no slashes, no colons (Finder shows them as slashes), no leading dot.
@@ -137,6 +140,22 @@ enum Parser {
             return title.count > 80 ? String(title.prefix(80)).trimmingCharacters(in: .whitespaces) + "…" : title
         }
         return nil
+    }
+
+    /// The "---" header at the top of a template (after any template marker):
+    /// name, application, info and generated, as written.
+    static func frontmatter(_ text: String) -> [String: String] {
+        var lines = text.split(separator: "\n", omittingEmptySubsequences: false).prefix(30)
+            .map { $0.trimmingCharacters(in: .whitespaces) }.drop { $0.isEmpty || $0.hasPrefix("<!--") }
+        guard lines.first == "---" else { return [:] }
+        lines = lines.dropFirst()
+        var out: [String: String] = [:]
+        for l in lines {
+            if l == "---" { return out }
+            guard let c = l.firstIndex(of: ":") else { continue }
+            out[l[..<c].trimmingCharacters(in: .whitespaces).lowercased()] = l[l.index(after: c)...].trimmingCharacters(in: .whitespaces)
+        }
+        return [:]
     }
 
     /// Returns (level, title) if the line is an ATX markdown heading.
@@ -169,17 +188,28 @@ enum Parser {
             while true {
                 let idx = headings.indices.filter { headings[$0].level == minLevel }
                 func isContainer(_ i: Int) -> Bool {
-                    guard i + 1 < headings.count, headings[i + 1].level == minLevel + 1 else { return false }
+                    // Deeper "### help" headings may sit between a group and its first question.
+                    guard let j = headings.indices.first(where: { $0 > i && headings[$0].level <= minLevel + 1 }),
+                          headings[j].level == minLevel + 1 else { return false }
                     let from = NSMaxRange(headings[i].lineRange)
                     let between = text.substring(with: NSRange(location: from,
-                                                               length: headings[i + 1].lineRange.location - from))
-                    return between.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                                                               length: headings[j].lineRange.location - from))
+                    return between.split(separator: "\n").allSatisfy {
+                        let l = $0.trimmingCharacters(in: .whitespaces)
+                        return l.isEmpty || headingInfo(l).map { $0.0 > minLevel + 1 } == true
+                    }
                 }
                 // A title heading at the very top (e.g. "# My Application" plus some notes)
                 // doesn't stop the rest from being treated as containers.
                 let others = idx.filter { !isContainer($0) }
                 let containers = idx.count - others.count
-                if containers > 0, others.isEmpty || others == [0] { minLevel += 1 } else { break }
+                // Real groups hold several questions. If every one holds a single heading,
+                // these are questions each with a "### help" line, not groups.
+                func children(_ i: Int) -> Int {
+                    headings[(i + 1)...].prefix { $0.level > minLevel }.filter { $0.level == minLevel + 1 }.count
+                }
+                let grouping = idx.contains { isContainer($0) && children($0) >= 2 }
+                if containers > 0, grouping, others.isEmpty || others == [0] { minLevel += 1 } else { break }
             }
         }
         // A single top heading at the very start followed by deeper headings is

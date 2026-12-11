@@ -37,6 +37,9 @@ check(emoji.sections[0].chars == 3, "grapheme counting")
 let grouped = "# About you\n\n## Name\nAlex\n## Why\n### hint\nabc\n# Logistics\n## Money\n$1\n"
 let g = Parser.parse(grouped, mode: 0)
 check(g.questionLevel == 2 && g.sections.map(\.chars) == [4, 3, 2], "group headings detected")
+let helpEvery = "Form\n\n# About you\n### Section note\n\n## Name\n### Short text · Required\n\n\n## Why (100 chars)\n### Long text\n\n\n# Logistics\n\n## When\n### Date\n\n"
+let he = Parser.parse(helpEvery, mode: 0)
+check(he.questionLevel == 2 && he.sections.count == 3 && he.sections.filter(\.hasLimit).count == 1, "### help under every ## question stays help")
 let subFirst = "# Q1\n### guidance\nanswer\n# Q2\n### g\nx\n"
 check(Parser.parse(subFirst, mode: 0).questionLevel == 1, "### subheading under # questions stays level 1")
 let real = try! String(contentsOfFile: "packs/ai-safety/tailwind.md", encoding: .utf8)
@@ -114,3 +117,23 @@ check(Parser.documentTitle("\n\n") == nil && Parser.documentTitle(String(repeati
 check(Parser.documentTitle("# A/B test plan\n") == "A-B test plan", "slash made file-safe")
 check(Parser.documentTitle("# .hidden\n") == "hidden", "no hidden-file names")
 check(Updater.isNewer("0.10.0", than: "0.9.2") && Updater.isNewer("0.2.1", than: "0.2.0") && !Updater.isNewer("0.2.0", than: "0.2.0") && !Updater.isNewer("0.1.9", than: "0.2"), "version comparison")
+
+// Every template in the bundled pack is listed, parses into ## questions, starts empty and has a title.
+let packDir = "packs/ai-safety/"
+let manifest = try! JSONDecoder().decode(PackManifest.self, from: Data(contentsOf: URL(fileURLWithPath: packDir + "pack.json")))
+let mdFiles = Set(try! FileManager.default.contentsOfDirectory(atPath: packDir).filter { $0.hasSuffix(".md") })
+check(Set(manifest.templates.map(\.file)) == mdFiles && Set(manifest.templates.map(\.id)).count == mdFiles.count, "pack.json lists every template once")
+for e in manifest.templates {
+    let text = try! String(contentsOfFile: packDir + e.file, encoding: .utf8)
+    let tp = Parser.parse(text, mode: 0)
+    let fm = text.components(separatedBy: "\n").prefix(6).map { $0 }
+    check(fm.first == "---" && fm.last == "---" && ["name: ", "application: ", "info: https://", "generated: 20"].enumerated().allSatisfy { fm[$0.offset + 1].hasPrefix($0.element) },
+          "\(e.file): links header")
+    check(tp.questionLevel == 2 && !tp.sections.isEmpty && tp.sections.allSatisfy { $0.chars == 0 } && Parser.documentTitle(text) != nil,
+          "\(e.file): \(tp.sections.count) questions, \(tp.sections.filter(\.hasLimit).count) limits")
+}
+check(Parser.documentTitle("<!-- clipper-template: p/t v1 -->\n\n---\nname: X\napplication: https://a\n---\n\nReal Title\n\n# A\n") == "Real Title", "title skips the links header")
+check(Parser.documentTitle("Notes\n---\n") == "Notes", "a later --- isn't a header")
+let hdr = Parser.frontmatter("<!-- clipper-template: p/t v1 -->\n\n---\nname: X: Y\napplication: https://a.org/f\ngenerated: 2026-12-10\n---\nTitle\n")
+check(hdr["name"] == "X: Y" && hdr["application"] == "https://a.org/f" && hdr["generated"] == "2026-12-10", "links header read")
+check(Parser.frontmatter("Title\n---\na: b\n---\n").isEmpty && Parser.frontmatter("---\na: b\n").isEmpty, "no header unless at top and closed")

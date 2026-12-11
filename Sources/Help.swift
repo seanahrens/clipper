@@ -148,20 +148,28 @@ struct HelpView: View {
     Output: only the template, inside one code block. Don't answer any questions.
 
     Structure:
-    1. First line: the form's name as plain text (not a heading). Then a blank line and one short plain paragraph: who runs it, the form's link, and the deadline, if shown.
-    2. Each page or section of the form becomes a line starting with "# " followed by the section name. If the form has no sections, use "# Application".
-    3. Each question or field becomes a line starting with "## " followed by the question exactly as worded on the form. Include every field in order, including name, email and file uploads. Don't merge, summarize or skip questions.
-    4. If a field has a hard limit, add it in brackets at the end of its "## " line: "(1,500 chars)" for characters or "(300 words)" for words. Only add limits the form enforces; put suggested lengths in the help line instead.
-    5. Directly under each question, one line starting with "### " giving, separated by " · ": the field type (Short text, Long text, Dropdown, Multiple choice, Checkboxes, Yes/No, Date, Number, Currency, File upload), Required or Optional, the options separated by " / " if there are any, and the form's help text. If a question only appears depending on an earlier answer, say so here.
-    6. Leave two blank lines after each question for the answer.
-    7. Don't use "#" at the start of any other line, and don't use bold, bullet lists or tables.
+    1. Start with a header of four lines between two "---" lines: "name: " the application's name, "application: " the link to the form itself, "info: " the link to the program's information page, and "generated: " today's date as YYYY-MM-DD. Leave a link blank if you don't know it.
+    2. Then a blank line, the form's name as plain text (not a heading), a blank line and one short plain paragraph: who runs it and the deadline, if shown.
+    3. Each page or section of the form becomes a line starting with "# " followed by the section name. If the form has no sections, use "# Application".
+    4. Each question or field becomes a line starting with "## " followed by the question exactly as worded on the form. Include every field in order, including name, email and file uploads. Don't merge, summarize or skip questions.
+    5. If a field has a hard limit, add it in brackets at the end of its "## " line: "(1,500 chars)" for characters or "(300 words)" for words. Only add limits the form enforces; put suggested lengths in the help line instead.
+    6. Directly under each question, one line starting with "### " giving, separated by " · ": the field type (Short text, Long text, Dropdown, Multiple choice, Checkboxes, Yes/No, Date, Number, Currency, File upload), Required or Optional, the options separated by " / " if there are any, and the form's help text. If a question only appears depending on an earlier answer, say so here.
+    7. Leave two blank lines after each question for the answer.
+    8. Don't use "#" at the start of any other line, and don't use bold, bullet lists or tables.
 
     Example of the format:
 
     ```
+    ---
+    name: Example Fellowship 2027
+    application: https://example.org/apply
+    info: https://example.org/fellowship
+    generated: 2026-12-10
+    ---
+
     Example Fellowship 2027
 
-    Run by the Example Foundation. Form: https://example.org/apply. Deadline: 15 January 2027.
+    Run by the Example Foundation. Deadline: 15 January 2027.
 
     # About you
 
