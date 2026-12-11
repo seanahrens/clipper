@@ -236,7 +236,12 @@ final class TemplateLibrary: ObservableObject {
 
     /// Downloads at most `limit` bytes; stops as soon as a response is bigger.
     private static func get(_ url: URL, limit: Int) async throws -> Data {
-        let (bytes, response) = try await session.bytes(from: url)
+        // raw.githubusercontent.com caches files for 5 minutes; a unique query skips
+        // that, so a check right after a pack changes sees the change.
+        var c = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        let query = (c?.queryItems ?? []) + [URLQueryItem(name: "t", value: String(Int(Date().timeIntervalSince1970)))]
+        c?.queryItems = query
+        let (bytes, response) = try await session.bytes(from: c?.url ?? url)
         if let http = response as? HTTPURLResponse, http.statusCode != 200 {
             throw PackError.download("\(url.lastPathComponent): HTTP \(http.statusCode)")
         }
@@ -363,13 +368,11 @@ final class TemplateLibrary: ObservableObject {
                 let m = try await fetchManifest(base)
                 guard m.id == pack.id else { throw PackError.badManifest("pack id changed to \(m.id)") }
                 // A pack can announce a new home; follow it from now on.
-                if let moved = m.source.flatMap(Self.resolve), moved != base, moved.scheme == "https" {
-                    saveState(of: pack) { $0.source = moved.absoluteString }
-                }
+                let moved = m.source.flatMap(Self.resolve).flatMap { $0 != base && $0.scheme == "https" ? $0 : nil }
                 if m == pack.manifest {
-                    saveState(of: pack) { $0.lastChecked = Date(); $0.lastError = nil }
+                    saveState(of: pack) { $0.lastChecked = Date(); $0.lastError = nil; if let moved { $0.source = moved.absoluteString } }
                 } else {
-                    let changed = try await install(from: base, manifest: m)
+                    let changed = try await install(from: moved ?? base, manifest: m)
                     DebugLog.shared.add("pack \(pack.id) updated: \(changed)")
                 }
             } catch {

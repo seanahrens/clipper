@@ -1,4 +1,4 @@
-Example Application
+Blank Application
 
 A small example of how Clipper works. Replace these questions with the ones on your form, or open Help › Clipper Help (⌘?).
 
