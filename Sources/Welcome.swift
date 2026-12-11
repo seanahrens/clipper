@@ -9,104 +9,34 @@ struct WelcomeView: View {
     // creates it before SwiftUI installs its own subclass, which crashes at launch.
     @StateObject private var library = TemplateLibrary.shared
     @State private var recents: [URL] = []
+    @State private var tab: Tab = .templates
     @State private var addingPack = false
     @State private var packLink = ""
 
+    enum Tab: Hashable { case recent, templates, open }
+
     var body: some View {
-        HStack(spacing: 0) {
-            // Left: open or start blank
-            VStack(alignment: .leading, spacing: 14) {
-                Image(systemName: "text.badge.checkmark")
-                    .font(.system(size: 40))
-                    .foregroundStyle(Color.accentColor)
-                Text("Clipper").font(AppFont.ui(26, .heavy))
-                Text(TemplateLibrary.edition?.name ?? "Write applications with live character counts for every question.")
-                    .font(AppFont.ui(13))
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer().frame(height: 6)
-                bigButton("Open Existing Application…", icon: "folder") {
-                    NSDocumentController.shared.openDocument(nil)
-                }
-                bigButton("New Blank Application", icon: "doc") {
-                    newDocument(MarkdownDocument())
-                    dismissWindow(id: "welcome")
-                }
-                Button {
-                    openWindow(id: "help")
-                } label: {
-                    Label("How Clipper works", systemImage: "questionmark.circle").font(AppFont.ui(12))
-                }
-                .buttonStyle(.link)
-                if !recents.isEmpty {
-                    Text("Recent").font(AppFont.ui(12, .bold)).foregroundStyle(.secondary).padding(.top, 8)
-                    ForEach(recents, id: \.self) { url in
-                        Button {
-                            NSDocumentController.shared.openDocument(withContentsOf: url, display: true) { _, _, _ in }
-                        } label: {
-                            Label(url.deletingPathExtension().lastPathComponent, systemImage: "doc.text")
-                                .font(AppFont.ui(12))
-                                .lineLimit(1)
-                        }
-                        .buttonStyle(.link)
-                        .help(url.path)
-                    }
-                }
-                Spacer()
+        VStack(alignment: .leading, spacing: 16) {
+            header
+            Picker("", selection: $tab) {
+                if !recents.isEmpty { Text("Recent").tag(Tab.recent) }
+                Text("Templates").tag(Tab.templates)
+                Text("Open").tag(Tab.open)
             }
-            .padding(28)
-            .frame(width: 300)
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .frame(width: recents.isEmpty ? 220 : 320)
+            .frame(maxWidth: .infinity)
 
-            Divider()
-
-            // Right: template library
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Start from a template").font(AppFont.ui(16, .heavy))
-                Text("Every question is ready with empty answers. Templates from packs update when the form changes.")
-                    .font(AppFont.ui(12))
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 8) {
-                        ForEach(library.packs) { pack in
-                            packHeader(pack)
-                            ForEach(library.templates(in: pack)) { templateRow($0) }
-                        }
-                        if !library.userTemplates.isEmpty {
-                            sectionHeader("My Templates")
-                            ForEach(library.userTemplates) { t in
-                                templateRow(t).contextMenu {
-                                    Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([t.url]) }
-                                    Button("Move to Trash", role: .destructive) { library.removeUserTemplate(t) }
-                                }
-                            }
-                        }
-                        if !library.builtIns.isEmpty {
-                            sectionHeader("Built-in")
-                            ForEach(library.builtIns) { templateRow($0) }
-                        }
-                    }
-                }
-                HStack {
-                    Button { packLink = ""; addingPack = true } label: {
-                        Label("Add Template Pack…", systemImage: "plus")
-                    }
-                    Spacer()
-                    if library.checking {
-                        ProgressView().controlSize(.small)
-                        Text("Checking for updates…").font(AppFont.ui(11)).foregroundStyle(.secondary)
-                    } else if !library.packs.isEmpty {
-                        Button("Check for Updates") { Task { await library.checkForUpdates(force: true) } }
-                            .buttonStyle(.link)
-                            .font(AppFont.ui(11))
-                    }
-                }
+            switch tab {
+            case .recent: recentTab
+            case .templates: templatesTab
+            case .open: openTab
             }
-            .padding(28)
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .padding(28)
         .sheet(isPresented: $addingPack) { addPackSheet }
-        .frame(width: 820, height: 540)
+        .frame(width: 820, height: 560)
         // Close the welcome window as soon as any document window is in front
         // (opened here, from Finder, or restored from last time).
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { note in
@@ -117,11 +47,165 @@ struct WelcomeView: View {
         .onAppear {
             library.reload()
             Task { await library.checkForUpdates() }
-            recents = Array(NSDocumentController.shared.recentDocumentURLs.prefix(5))
+            recents = NSDocumentController.shared.recentDocumentURLs
+                .filter { FileManager.default.fileExists(atPath: $0.path) }
+                .prefix(10).map { $0 }
+            tab = recents.isEmpty ? .templates : .recent
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                 if !NSDocumentController.shared.documents.isEmpty { dismissWindow(id: "welcome") }
             }
         }
+    }
+
+    private var header: some View {
+        HStack(alignment: .center, spacing: 14) {
+            Image(nsImage: NSApp.applicationIconImage)
+                .resizable().frame(width: 52, height: 52)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Clipper").font(AppFont.ui(24, .heavy))
+                Text(TemplateLibrary.edition?.name ?? "Write applications with live character counts for every question.")
+                    .font(AppFont.ui(12))
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button { openWindow(id: "help") } label: {
+                Label("How Clipper works", systemImage: "questionmark.circle").font(AppFont.ui(12))
+            }
+            .buttonStyle(.link)
+        }
+    }
+
+    // MARK: Recent
+
+    private var recentTab: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(recents, id: \.self) { url in
+                    Button { open(url) } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "doc.text")
+                                .font(.system(size: 22))
+                                .foregroundStyle(Color.accentColor)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(url.deletingPathExtension().lastPathComponent)
+                                    .font(AppFont.ui(13, .bold)).lineLimit(1)
+                                Text(recentDetails(url)).font(AppFont.ui(11)).foregroundStyle(.secondary).lineLimit(1)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right").foregroundStyle(.tertiary)
+                        }
+                        .padding(12)
+                        .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.05)))
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help(url.path)
+                    .contextMenu {
+                        Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+                    }
+                }
+            }
+        }
+    }
+
+    private func recentDetails(_ url: URL) -> String {
+        let folder = (url.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath
+        guard let date = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+        else { return folder }
+        return "Edited \(date.formatted(.relative(presentation: .named))) · \(folder)"
+    }
+
+    private func open(_ url: URL) {
+        NSDocumentController.shared.openDocument(withContentsOf: url, display: true) { _, _, _ in }
+    }
+
+    // MARK: Templates
+
+    private var templatesTab: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Every question is ready with empty answers. Templates from packs update when the form changes.")
+                .font(AppFont.ui(12))
+                .foregroundStyle(.secondary)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(library.packs) { pack in
+                        packHeader(pack)
+                        ForEach(library.templates(in: pack)) { templateRow($0) }
+                    }
+                    if !library.userTemplates.isEmpty {
+                        sectionHeader("My Templates")
+                        ForEach(library.userTemplates) { t in
+                            templateRow(t).contextMenu {
+                                Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([t.url]) }
+                                Button("Move to Trash", role: .destructive) { library.removeUserTemplate(t) }
+                            }
+                        }
+                    }
+                    sectionHeader("Built-in")
+                    blankRow
+                    ForEach(library.builtIns) { templateRow($0) }
+                }
+            }
+            HStack {
+                Button { packLink = ""; addingPack = true } label: {
+                    Label("Add Template Pack…", systemImage: "plus")
+                }
+                Spacer()
+                if library.checking {
+                    ProgressView().controlSize(.small)
+                    Text("Checking for updates…").font(AppFont.ui(11)).foregroundStyle(.secondary)
+                } else if !library.packs.isEmpty {
+                    Button("Check for Updates") { Task { await library.checkForUpdates(force: true) } }
+                        .buttonStyle(.link)
+                        .font(AppFont.ui(11))
+                }
+            }
+        }
+    }
+
+    private var blankRow: some View {
+        Button {
+            newDocument(MarkdownDocument())
+            dismissWindow(id: "welcome")
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "doc").font(.system(size: 22)).foregroundStyle(Color.accentColor)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Blank Application").font(AppFont.ui(13, .bold))
+                    Text("Start from an empty page").font(AppFont.ui(11)).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Image(systemName: "chevron.right").foregroundStyle(.tertiary)
+            }
+            .padding(12)
+            .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.05)))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: Open
+
+    private var openTab: some View {
+        VStack(spacing: 14) {
+            Spacer()
+            Image(systemName: "folder").font(.system(size: 44)).foregroundStyle(Color.accentColor)
+            Text("Open an application you've already started").font(AppFont.ui(15, .bold))
+            Text("Clipper opens Markdown (.md) and plain text files. You can also drag a file onto Clipper's icon in the Dock.")
+                .font(AppFont.ui(12)).foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 420)
+            Button {
+                NSDocumentController.shared.openDocument(nil)
+            } label: {
+                Text("Choose a File…").font(AppFont.ui(13, .semibold)).padding(.horizontal, 12).padding(.vertical, 4)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .keyboardShortcut(.defaultAction)
+            Spacer()
+        }
+        .frame(maxWidth: .infinity)
     }
 
     private func sectionHeader(_ title: String) -> some View {
@@ -224,17 +308,6 @@ struct WelcomeView: View {
             }
         }
         .padding(24)
-    }
-
-    private func bigButton(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: icon)
-                .font(AppFont.ui(13, .semibold))
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, 6)
-        }
-        .buttonStyle(.bordered)
-        .controlSize(.large)
     }
 }
 
