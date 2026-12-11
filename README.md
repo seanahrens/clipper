@@ -1,16 +1,15 @@
-# Clipper
+# Clipper for AI Safety
 
-A small Mac app for writing applications: grants, fellowships, jobs, programs.
-Put each question on the form in a heading, write your answers underneath, and Clipper
-keeps a live character or word count for every question, tracks which answers are finished,
-and keeps every version of your work.
+**Write your AI safety funding and program applications on a Mac, with 25 forms from AI safety funders and programs already set up.**
 
-## Applying for AI safety funding or programs?
+Clipper comes with every question and every character or word limit from the real application
+forms, in order, ready for your answers. You get a live count for each question as you write,
+you can see at a glance which answers are finished, and every version of your work is kept. When a
+funder changes their form, your template updates and shows you what changed.
 
-**[Clipper for AI Safety](https://github.com/seanahrens/clipper/releases/latest/download/Clipper-AI-Safety.zip)**
-comes with 25 application forms already set up: every question and every character or word limit
-from the real form, in order, ready for your answers. Templates are kept up to date when the forms
-change, and each one shows how long ago it was copied from the form.
+**[Download Clipper for AI Safety](https://github.com/seanahrens/clipper/releases/latest/download/Clipper-AI-Safety.zip)** · free, for macOS 15 or later
+
+## Included applications
 
 **Funding**
 - Coefficient Giving: Project Tailwind funding proposal
@@ -39,14 +38,15 @@ change, and each one shows how long ago it was copied from the form.
   Generator Residency · ERA:AI Fellowship · Mox Surplus
 
 The list comes from the programs and funders on [safetyfounders.guide](https://safetyfounders.guide).
-Missing one? Any form can be turned into a template in a minute (see **How it works** below).
+Each template shows how long ago it was copied from the form. Missing one? Any form can be turned
+into a template in a minute (see **How it works** below).
 
 ## Download
 
 | | |
 |---|---|
-| **[Download Clipper](https://github.com/seanahrens/clipper/releases/latest/download/Clipper.zip)** | The general app. |
-| **[Download Clipper for AI Safety](https://github.com/seanahrens/clipper/releases/latest/download/Clipper-AI-Safety.zip)** | The same app with the **AI Safety Applications** template pack built in: funding and program forms with every question and limit ready to fill in. |
+| **[Download Clipper for AI Safety](https://github.com/seanahrens/clipper/releases/latest/download/Clipper-AI-Safety.zip)** | With all 25 AI safety application forms built in. |
+| [Download Clipper](https://github.com/seanahrens/clipper/releases/latest/download/Clipper.zip) | The same app without the AI safety forms. |
 
 Needs macOS 15 (Sequoia) or later. Works on Apple silicon and Intel Macs.
 
@@ -54,6 +54,9 @@ To install, unzip the download and drag **Clipper** into your **Applications** f
 It's signed and notarized by Apple, so it opens with a normal double-click.
 Clipper keeps itself up to date: when a new version is out, it downloads it in the
 background and asks whether to restart now or install it the next time you quit.
+
+Not applying in AI safety? Clipper works for any application: grants, fellowships, jobs or
+programs. Paste in any form's questions, or have an AI convert it for you (see below).
 
 ### Already have Clipper? Add the AI Safety pack
 
