@@ -219,6 +219,8 @@ struct ContentView: View {
     @AppStorage("showSections") private var showInspector = true
     @State private var jumpTo: Int?
     @State private var cursor = 0
+    /// The question at the top of the editor's visible area, so the side panel can follow scrolling.
+    @State private var topSection: Int?
     @State private var panelMode: PanelMode = .sections
     @StateObject private var history = HistoryStore()
     @State private var preview: Snapshot?
@@ -243,7 +245,7 @@ struct ContentView: View {
         let parsed = Parser.parse(document.text, mode: levelMode)
         let templateUpdate = newerTemplate()
         EditorView(text: $document.text, levelMode: levelMode, jumpTo: $jumpTo, cursor: $cursor,
-                   restoreText: $restoreText)
+                   topSection: $topSection, restoreText: $restoreText)
             .safeAreaInset(edge: .top, spacing: 0) {
                 if let (marker, item) = templateUpdate, preview == nil {
                     TemplateUpdateBanner(item: item, onShow: { showTemplateChanges = true },
@@ -290,7 +292,7 @@ struct ContentView: View {
                     Divider()
                     switch panelMode {
                     case .sections:
-                        SectionListView(parsed: parsed, cursor: cursor, jumpTo: $jumpTo, fileURL: fileURL)
+                        SectionListView(parsed: parsed, cursor: cursor, topSection: topSection, jumpTo: $jumpTo, fileURL: fileURL)
                     case .history:
                         HistoryPanel(store: history, preview: $preview,
                                      currentLength: document.text.count, hasFile: fileURL != nil)
@@ -442,6 +444,8 @@ extension ContentView {
 struct SectionListView: View {
     let parsed: ParsedDocument
     let cursor: Int
+    /// The question at the top of the editor; the list scrolls to keep it in view.
+    let topSection: Int?
     @Binding var jumpTo: Int?
     let fileURL: URL?
     /// Groups the user has collapsed; everything starts expanded. Saved per file.
@@ -500,6 +504,7 @@ struct SectionListView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .id(s.id)
             .listRowBackground(
                     s.id == current
                         ? RoundedRectangle(cornerRadius: 6).fill(Color.accentColor.opacity(0.12))
@@ -520,6 +525,7 @@ struct SectionListView: View {
                     systemImage: "number",
                     description: Text("Start a line with # to add a question. Text below it is counted until the next heading. Put a limit in the heading, like (500 chars) or (150 words). Wrap an answer in ?? … ?? if it needs review, or !! … !! if it's a work in progress."))
             } else {
+                ScrollViewReader { proxy in
                 List {
                     ForEach(groups(parsed.sections), id: \.key) { g in
                         if let title = g.title {
@@ -554,6 +560,13 @@ struct SectionListView: View {
                 }
                 .listStyle(.sidebar)
                 .scrollContentBackground(.hidden)
+                // Follow the editor: as you scroll the document, the questions you're
+                // looking at stay in view here.
+                .onChange(of: topSection) { _, id in
+                    guard let id else { return }
+                    withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(id, anchor: UnitPoint(x: 0.5, y: 0.15)) }
+                }
+                }
             }
             Divider()
             HStack {
@@ -891,6 +904,7 @@ struct EditorView: NSViewRepresentable {
     var levelMode: Int
     @Binding var jumpTo: Int?
     @Binding var cursor: Int
+    @Binding var topSection: Int?
     @Binding var restoreText: String?
 
     static let inset = NSSize(width: 28, height: 22)
@@ -938,6 +952,10 @@ struct EditorView: NSViewRepresentable {
         scroll.hasVerticalScroller = true
         scroll.borderType = .noBorder
         scroll.documentView = tv
+
+        scroll.contentView.postsBoundsChangedNotifications = true
+        NotificationCenter.default.addObserver(context.coordinator, selector: #selector(Coordinator.didScroll),
+                                               name: NSView.boundsDidChangeNotification, object: scroll.contentView)
 
         context.coordinator.textView = tv
         context.coordinator.remember(text)
@@ -1009,6 +1027,16 @@ struct EditorView: NSViewRepresentable {
             if pushedHashes.count > 30 { pushedHashes.removeFirst() }
         }
         func recentlyPushed(_ text: String) -> Bool { pushedHashes.contains(text.hashValue) }
+
+        /// Reports which question sits at the top of the visible area (only when it changes).
+        @objc func didScroll() {
+            guard let tv = textView, let lm = tv.layoutManager, let tc = tv.textContainer else { return }
+            let probe = NSPoint(x: EditorView.inset.width, y: tv.visibleRect.minY + EditorView.inset.height)
+            let glyph = lm.glyphIndex(for: probe, in: tc)
+            let loc = lm.characterIndexForGlyph(at: glyph)
+            let id = tv.sections.last(where: { $0.headingRange.location <= loc })?.id ?? tv.sections.first?.id
+            if parent.topSection != id { parent.topSection = id }
+        }
 
         init(_ parent: EditorView) {
             self.parent = parent
