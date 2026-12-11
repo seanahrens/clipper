@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Help › Applicata Help: how the app works, one topic at a time, with examples.
+/// Help › Clipper Help: how the app works, one topic at a time, with examples.
 struct HelpView: View {
     enum Topic: String, CaseIterable, Identifiable {
         case basics = "Questions & answers"
@@ -104,17 +104,17 @@ struct HelpView: View {
             bullet("Once a file has a name (save it once with ⌘S), every change is saved automatically about a second after you stop typing, and whenever you switch away from the app.")
             bullet("**History** keeps a copy of your file when you open it, about once a minute while you write, and when you leave the app. Copies are never deleted.")
             bullet("Open it from the **History** tab in the side panel or with ⌥⌘H. Click a version to read it, then **Restore This Version** to bring it back. Your current text is saved first, and ⌘Z undoes a restore.")
-            bullet("Copies are plain .md files in ~/Library/Application Support/Applicata/History, kept apart from your document.")
+            bullet("Copies are plain .md files in ~/Library/Application Support/Clipper/History, kept apart from your document.")
         case .templates:
             para("A template is an application form with every question and limit ready and the answers empty.")
             bullet("Choose one from the welcome window, which opens when the app starts. Reopen it any time from File › Welcome Window (⇧⌘N).")
             bullet("A template opens as a new untitled file. Save it to give it a name, and autosave starts.")
-            bullet("**Template packs** are collections someone maintains online, like the AI Safety Applications pack. Add one with **Add Template Pack…** in the welcome window, or by clicking an \"Add to Applicata\" link.")
-            bullet("Packs update themselves. Applicata checks them when it starts and every few hours, so when a funder changes their form, the template changes too.")
+            bullet("**Template packs** are collections someone maintains online, like the AI Safety Applications pack. Add one with **Add Template Pack…** in the welcome window, or by clicking an \"Add to Clipper\" link.")
+            bullet("Packs update themselves. Clipper checks them when it starts and every few hours, so when a funder changes their form, the template changes too.")
             bullet("If a form changes after you've started an application from it, a banner at the top of your document shows which questions were added, removed or given new limits.")
             bullet("**File › Save as Template…** turns your current document into a reusable template under My Templates, with your answers left out if you like.")
         case .importing:
-            para("Got a form that isn't in a template yet? An AI assistant (ChatGPT, Claude, Gemini or similar) can convert it into Applicata's format in a minute.")
+            para("Got a form that isn't in a template yet? An AI assistant (ChatGPT, Claude, Gemini or similar) can convert it into Clipper's format in a minute.")
             bullet("**1.** Copy the prompt below.")
             bullet("**2.** Paste it into the AI, then add the form: paste its **link**, or attach a **PDF** of it, or attach the page saved from your browser (File › Save Page As…).")
             bullet("**3.** Copy the AI's answer into **New Blank Application**, then check it against the real form.")
@@ -143,7 +143,7 @@ struct HelpView: View {
 
     /// Works in any chat assistant: plain instructions plus a worked example.
     static let importPrompt = """
-    Convert the application form I share (a link, a PDF, or a saved web page) into a plain-text template for Applicata, an app for writing applications. Follow these rules exactly.
+    Convert the application form I share (a link, a PDF, or a saved web page) into a plain-text template for Clipper, an app for writing applications. Follow these rules exactly.
 
     Output: only the template, inside one code block. Don't answer any questions.
 
@@ -220,7 +220,7 @@ struct HelpView: View {
 struct HelpMenuItem: View {
     @Environment(\.openWindow) private var openWindow
     var body: some View {
-        Button("Applicata Help") { openWindow(id: "help") }
+        Button("Clipper Help") { openWindow(id: "help") }
             .keyboardShortcut("?", modifiers: .command)
     }
 }

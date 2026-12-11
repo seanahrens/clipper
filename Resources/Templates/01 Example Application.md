@@ -1,6 +1,6 @@
 Example Application
 
-A small example of how Applicata works. Replace these questions with the ones on your form, or open Help › Applicata Help (⌘?).
+A small example of how Clipper works. Replace these questions with the ones on your form, or open Help › Clipper Help (⌘?).
 
 # About you
 

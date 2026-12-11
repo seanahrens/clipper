@@ -19,7 +19,7 @@ struct WelcomeView: View {
                 Image(systemName: "text.badge.checkmark")
                     .font(.system(size: 40))
                     .foregroundStyle(Color.accentColor)
-                Text("Applicata").font(AppFont.ui(26, .heavy))
+                Text("Clipper").font(AppFont.ui(26, .heavy))
                 Text(TemplateLibrary.edition?.name ?? "Write applications with live character counts for every question.")
                     .font(AppFont.ui(13))
                     .foregroundStyle(.secondary)
@@ -35,7 +35,7 @@ struct WelcomeView: View {
                 Button {
                     openWindow(id: "help")
                 } label: {
-                    Label("How Applicata works", systemImage: "questionmark.circle").font(AppFont.ui(12))
+                    Label("How Clipper works", systemImage: "questionmark.circle").font(AppFont.ui(12))
                 }
                 .buttonStyle(.link)
                 if !recents.isEmpty {

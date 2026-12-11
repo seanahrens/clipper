@@ -54,16 +54,16 @@ struct TemplateItem: Identifiable, Hashable {
     }
 }
 
-/// `<!-- applicata-template: ai-safety/tailwind v3 -->` on a document's first line.
+/// `<!-- clipper-template: ai-safety/tailwind v3 -->` on a document's first line.
 struct TemplateMarker: Equatable {
     let pack: String
     let template: String
     let version: Int
 
-    var line: String { "<!-- applicata-template: \(pack)/\(template) v\(version) -->" }
+    var line: String { "<!-- clipper-template: \(pack)/\(template) v\(version) -->" }
 
     private static let regex = try! NSRegularExpression(
-        pattern: #"^<!-- applicata-template: ([a-z0-9-]+)/([^ ]+) v(\d+) -->"#)
+        pattern: #"^<!-- (?:clipper|applicata)-template: ([a-z0-9-]+)/([^ ]+) v(\d+) -->"#)
 
     /// Finds the marker on the document's first line, with its range (UTF-16).
     static func find(in text: String) -> (TemplateMarker, NSRange)? {
@@ -331,7 +331,7 @@ final class TemplateLibrary: ObservableObject {
         return changed
     }
 
-    static let didChange = Notification.Name("ApplicataTemplatesChanged")
+    static let didChange = Notification.Name("ClipperTemplatesChanged")
 
     /// Re-checks every installed pack that has a source. Without `force`, only packs
     /// not checked in the last `checkInterval`.
@@ -426,7 +426,7 @@ final class TemplateLibrary: ObservableObject {
 
     // MARK: Editions
 
-    /// An edition (e.g. "Applicata for AI Safety") is this same app with
+    /// An edition (e.g. "Clipper for AI Safety") is this same app with
     /// Resources/Edition/edition.json and pack snapshots in Resources/Edition/Packs/.
     struct Edition: Codable {
         var name: String
@@ -457,9 +457,9 @@ final class TemplateLibrary: ObservableObject {
 
     // MARK: Links
 
-    /// applicata://add-pack?source=<pack link>
+    /// clipper://add-pack?source=<pack link>
     func handle(link: URL) {
-        guard link.scheme == "applicata", link.host == "add-pack",
+        guard ["clipper", "applicata"].contains(link.scheme?.lowercased() ?? ""), link.host == "add-pack",
               let raw = URLComponents(url: link, resolvingAgainstBaseURL: false)?
                 .queryItems?.first(where: { $0.name == "source" || $0.name == "url" })?.value else {
             return
@@ -475,7 +475,7 @@ final class TemplateLibrary: ObservableObject {
             let m = try await fetchManifest(base)
             let existing = packs.first { $0.id == m.id }
             if let existing, existing.state.source != base.absoluteString {
-                let old = existing.state.source ?? "a copy built into Applicata (no update source)"
+                let old = existing.state.source ?? "a copy built into Clipper (no update source)"
                 // Same pack id from somewhere else: never a routine update.
                 let w = NSAlert()
                 w.alertStyle = .critical
@@ -488,7 +488,7 @@ final class TemplateLibrary: ObservableObject {
             let a = NSAlert()
             a.messageText = existing == nil ? "Add “\(m.name)”?" : "Update “\(m.name)”?"
             let count = "\(m.templates.count) template\(m.templates.count == 1 ? "" : "s")"
-            a.informativeText = "\(count) from \(base.host ?? "the web").\(m.description.map { "\n\n\($0)" } ?? "")\n\nApplicata checks this pack for updates, so templates stay current when the forms change."
+            a.informativeText = "\(count) from \(base.host ?? "the web").\(m.description.map { "\n\n\($0)" } ?? "")\n\nClipper checks this pack for updates, so templates stay current when the forms change."
             a.addButton(withTitle: existing == nil ? "Add Pack" : "Update Pack")
             a.addButton(withTitle: "Cancel")
             guard a.runModal() == .alertFirstButtonReturn else { return }

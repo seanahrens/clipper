@@ -1,7 +1,7 @@
-# Applicata
+# Clipper
 
 A small Mac app for writing applications: grants, fellowships, jobs, programs.
-Put each question on the form in a heading, write your answers underneath, and Applicata
+Put each question on the form in a heading, write your answers underneath, and Clipper
 keeps a live character or word count for every question, tracks which answers are finished,
 and keeps every version of your work.
 
@@ -9,29 +9,29 @@ and keeps every version of your work.
 
 | | |
 |---|---|
-| **[Download Applicata](https://github.com/seanahrens/applicata/releases/latest/download/Applicata.zip)** | The general app. |
-| **[Download Applicata for AI Safety](https://github.com/seanahrens/applicata/releases/latest/download/Applicata-AI-Safety.zip)** | The same app with the **AI Safety Applications** template pack built in: funding and program forms with every question and limit ready to fill in. |
+| **[Download Clipper](https://github.com/seanahrens/clipper/releases/latest/download/Clipper.zip)** | The general app. |
+| **[Download Clipper for AI Safety](https://github.com/seanahrens/clipper/releases/latest/download/Clipper-AI-Safety.zip)** | The same app with the **AI Safety Applications** template pack built in: funding and program forms with every question and limit ready to fill in. |
 
 Needs macOS 15 (Sequoia) or later. Works on Apple silicon and Intel Macs.
 
 ### Opening it the first time
 
-Applicata isn't yet signed with an Apple Developer ID, so macOS asks you to confirm the
+Clipper isn't yet signed with an Apple Developer ID, so macOS asks you to confirm the
 first time:
 
-1. Unzip the download and drag **Applicata** into your **Applications** folder.
+1. Unzip the download and drag **Clipper** into your **Applications** folder.
 2. Double-click it. macOS says it can't verify the developer: click **Done**.
 3. Open **System Settings › Privacy & Security**, scroll down to the message about
-   Applicata, and click **Open Anyway**. Confirm with your password.
+   Clipper, and click **Open Anyway**. Confirm with your password.
 
 You only do this once. After that it opens like any other app.
 
-### Already have Applicata? Add the AI Safety pack
+### Already have Clipper? Add the AI Safety pack
 
 In the welcome window, click **Add Template Pack…** and paste:
 
 ```
-github.com/seanahrens/applicata/packs/ai-safety
+github.com/seanahrens/clipper/packs/ai-safety
 ```
 
 ## How it works
@@ -52,12 +52,12 @@ I've spent five years building tools for researchers...
   text alongside a final answer isn't counted.
 - Everything is a plain Markdown file you own. Every change is saved automatically, and a
   History panel keeps a copy of every version.
-- **Help › Applicata Help** explains everything, including a prompt you can give ChatGPT,
+- **Help › Clipper Help** explains everything, including a prompt you can give ChatGPT,
   Claude or Gemini to turn any form (a link, PDF or saved web page) into a template.
 
 ## Template packs
 
-A pack is a folder of templates that Applicata keeps up to date. When a funder changes their
+A pack is a folder of templates that Clipper keeps up to date. When a funder changes their
 form, the pack's maintainer updates the template, every installed copy picks it up within a few
 hours, and anyone who already started an application from the old version sees a banner
 listing the questions that were added, removed or given new limits.
@@ -69,7 +69,7 @@ A pack folder holds a `pack.json` and one `.md` file per template:
   "id": "ai-safety",
   "name": "AI Safety Applications",
   "description": "Application forms for AI safety funding and programs.",
-  "homepage": "https://github.com/seanahrens/applicata/tree/main/packs/ai-safety",
+  "homepage": "https://github.com/seanahrens/clipper/tree/main/packs/ai-safety",
   "templates": [
     {
       "file": "tailwind.md",
@@ -91,7 +91,7 @@ A pack folder holds a `pack.json` and one `.md` file per template:
   `github.com/<owner>/<repo>/<folder>` (the `main` branch) or
   `github.com/<owner>/<repo>/tree/<branch>/<folder>`.
 - **Moving a pack:** set `"source"` in `pack.json` to the new location; installed copies follow it.
-- **Share a one-click link:** `applicata://add-pack?source=github.com/<owner>/<repo>/<folder>`
+- **Share a one-click link:** `clipper://add-pack?source=github.com/<owner>/<repo>/<folder>`
   (many chat apps won't make custom links clickable, so share the plain address too).
 
 Suggestions for the AI Safety pack are welcome: open an issue or a pull request against
@@ -100,15 +100,15 @@ Suggestions for the AI Safety pack are welcome: open an issue or a pull request 
 ## Building from source
 
 ```bash
-./build.sh                     # build/Applicata.app
-EDITION=ai-safety ./build.sh   # build/ai-safety/Applicata.app
-./install.sh                   # copy build/Applicata.app to /Applications
+./build.sh                     # build/Clipper.app
+EDITION=ai-safety ./build.sh   # build/ai-safety/Clipper.app
+./install.sh                   # copy build/Clipper.app to /Applications
 ```
 
 An edition is the standard app plus `editions/<name>.json`, which names packs from `packs/` to
 bundle and keep updated. Requires the Xcode command-line tools.
 
-Tests: `swiftc Sources/Parser.swift Sources/Templates.swift Sources/DebugLog.swift Sources/History.swift Tests/main.swift -o /tmp/applicata-tests && /tmp/applicata-tests`
+Tests: `swiftc Sources/Parser.swift Sources/Templates.swift Sources/DebugLog.swift Sources/History.swift Tests/main.swift -o /tmp/clipper-tests && /tmp/clipper-tests`
 
 The app's text uses the [Merriweather](https://fonts.google.com/specimen/Merriweather) typeface,
 under the SIL Open Font License (`Resources/Fonts/Merriweather-OFL.txt`).

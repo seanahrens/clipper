@@ -1,14 +1,14 @@
 #!/bin/zsh
-# Builds Applicata.app (Apple silicon + Intel).
-#   ./build.sh                     standard app        -> build/Applicata.app
-#   EDITION=ai-safety ./build.sh   with an edition     -> build/ai-safety/Applicata.app
+# Builds Clipper.app (Apple silicon + Intel).
+#   ./build.sh                     standard app        -> build/Clipper.app
+#   EDITION=ai-safety ./build.sh   with an edition     -> build/ai-safety/Clipper.app
 # An edition is the same app plus editions/<name>.json and snapshots of the packs it
 # names (from packs/), installed on first launch and kept up to date from their source.
 set -euo pipefail
 cd "$(dirname "$0")"
 EDITION="${EDITION:-}"
 OUT="build${EDITION:+/$EDITION}"
-APP="$OUT/Applicata.app"
+APP="$OUT/Clipper.app"
 VERSION="$(cat VERSION 2>/dev/null || echo 0.1.0)"
 
 rm -rf "$APP"
@@ -30,9 +30,9 @@ fi
 
 TMP="$(mktemp -d)"
 for arch in arm64 x86_64; do
-  swiftc -parse-as-library -O -target "$arch-apple-macos15.0" Sources/*.swift -o "$TMP/Applicata-$arch"
+  swiftc -parse-as-library -O -target "$arch-apple-macos15.0" Sources/*.swift -o "$TMP/Clipper-$arch"
 done
-lipo -create "$TMP/Applicata-arm64" "$TMP/Applicata-x86_64" -output "$APP/Contents/MacOS/Applicata"
+lipo -create "$TMP/Clipper-arm64" "$TMP/Clipper-x86_64" -output "$APP/Contents/MacOS/Clipper"
 rm -rf "$TMP"
 codesign --force --sign - "$APP" >/dev/null
 echo "Built $APP ($VERSION${EDITION:+, edition $EDITION})"

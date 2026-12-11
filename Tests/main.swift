@@ -87,14 +87,14 @@ check(titledGroups.questionLevel == 2 && titledGroups.sections.count == 3, "titl
 
 // Template library helpers
 MainActor.assumeIsolated {
-    check(TemplateLibrary.resolve("github.com/seanahrens/applicata/packs/ai-safety")?.absoluteString
-          == "https://raw.githubusercontent.com/seanahrens/applicata/main/packs/ai-safety/", "github shorthand")
+    check(TemplateLibrary.resolve("github.com/seanahrens/clipper/packs/ai-safety")?.absoluteString
+          == "https://raw.githubusercontent.com/seanahrens/clipper/main/packs/ai-safety/", "github shorthand")
     check(TemplateLibrary.resolve("https://github.com/o/r/tree/dev/p/pack.json")?.absoluteString
           == "https://raw.githubusercontent.com/o/r/dev/p/", "github tree link with branch")
     check(TemplateLibrary.resolve("http://example.com/p") == nil && TemplateLibrary.resolve("http://localhost:8000/p") != nil,
           "plain http only for localhost")
     check(TemplateLibrary.resolve("file:///etc") == nil, "no file links")
-    let stripped = TemplateLibrary.stripAnswers("<!-- applicata-template: x/y v1 -->\n\nTitle\n\n# A\n## Q1 (10 chars)\n### help\nmy answer\n## Q2\nother\n")
+    let stripped = TemplateLibrary.stripAnswers("<!-- clipper-template: x/y v1 -->\n\nTitle\n\n# A\n## Q1 (10 chars)\n### help\nmy answer\n## Q2\nother\n")
     check(stripped == "Title\n\n# A\n## Q1 (10 chars)\n### help\n\n## Q2\n", "strip answers \(stripped.debugDescription)")
 }
 let mk = TemplateMarker(pack: "ai-safety", template: "tailwind", version: 3)
@@ -105,5 +105,6 @@ let diff = TemplateDiff(document: "# A\n## Name\nx\n## Why? (500 chars)\ny\n## O
 check(diff.added == ["New q"] && diff.removed == ["Old q"] && diff.limits.count == 1, "template diff")
 MainActor.assumeIsolated {
     check(TemplateLibrary.webURL("https://example.org/form") != nil && TemplateLibrary.webURL("file:///Applications/Calculator.app") == nil
-          && TemplateLibrary.webURL("applicata://add-pack") == nil && TemplateLibrary.webURL("javascript:alert(1)") == nil, "only web links open")
+          && TemplateLibrary.webURL("clipper://add-pack") == nil && TemplateLibrary.webURL("javascript:alert(1)") == nil, "only web links open")
 }
+check(TemplateMarker.find(in: "<!-- applicata-template: ai-safety/tailwind v2 -->\n# A\n")?.0.version == 2, "old applicata marker still recognized")

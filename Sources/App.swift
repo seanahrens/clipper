@@ -62,7 +62,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Posted when the app goes to the background or quits: editors with unsaved typing save right away.
-    static let flushNotification = Notification.Name("ApplicataFlushSaves")
+    static let flushNotification = Notification.Name("ClipperFlushSaves")
 
     // MARK: Open/Save panels start in the folder of the last file you worked on.
     private static let lastFolderKey = "LastDocumentFolder"
@@ -79,7 +79,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool { false }
 
     func applicationWillFinishLaunching(_ notification: Notification) {
-        // applicata://add-pack?source=… links (handled here so SwiftUI doesn't open a window for them).
+        // clipper://add-pack?source=… links (handled here so SwiftUI doesn't open a window for them).
         NSAppleEventManager.shared().setEventHandler(
             self, andSelector: #selector(handleURLEvent(_:reply:)),
             forEventClass: AEEventClass(kInternetEventClass), andEventID: AEEventID(kAEGetURL))
@@ -128,7 +128,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 }
 
 @main
-struct ApplicataApp: App {
+struct ClipperApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     var body: some Scene {
@@ -148,13 +148,13 @@ struct ApplicataApp: App {
             }
         }
 
-        Window("Applicata Help", id: "help") {
+        Window("Clipper Help", id: "help") {
             HelpView()
         }
         .defaultSize(width: 860, height: 600)
 
         // Shown at launch instead of an Open panel (documents must stay the first scene).
-        Window("Welcome to Applicata", id: "welcome") {
+        Window("Welcome to Clipper", id: "welcome") {
             WelcomeView()
         }
         .windowResizability(.contentSize)
@@ -274,7 +274,7 @@ struct ContentView: View {
                     Button { openWindow(id: "help") } label: {
                         Label("Help", systemImage: "questionmark.circle")
                     }
-                    .help("How Applicata works")
+                    .help("How Clipper works")
                 }
                 ToolbarItem {
                     Button {
