@@ -1,15 +1,17 @@
-# Clipper for AI Safety
+# Clipper
 
-**Write your AI safety funding and program applications on a Mac, with 25 forms from AI safety funders and programs already set up.**
+A Mac app for writing applications that counts the characters or words in every answer as you type, marks which answers are done, and keeps every version of your work.
 
-Clipper comes with every question and every character or word limit from the real application
-forms, in order, ready for your answers. You get a live count for each question as you write,
-you can see at a glance which answers are finished, and every version of your work is kept. When a
-funder changes their form, your template updates and shows you what changed.
+## Clipper for AI Safety
+
+The AI Safety edition opens with 25 forms from AI safety funders and programs ready to go, from
+Coefficient Giving's Project Tailwind to BlueDot's grants, SFF and Lightcone Commons. Each one has
+the form's questions and limits in order, so you pick a template and start writing. If a funder
+revises a form, your copy updates and points out what's different.
 
 **[Download Clipper for AI Safety](https://github.com/seanahrens/clipper/releases/latest/download/Clipper-AI-Safety.zip)** · free, for macOS 15 or later
 
-## Included applications
+### Included applications
 
 **Funding**
 - Coefficient Giving: Project Tailwind funding proposal
