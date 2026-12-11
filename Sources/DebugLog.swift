@@ -2,7 +2,7 @@ import AppKit
 
 /// A rolling in-memory log of clicks, cursor moves and editor updates.
 /// Nothing is written to disk until you press "Report Cursor Bug", which saves
-/// the recent history to ~/Library/Logs/Clipper/.
+/// the recent history to ~/Library/Logs/Applier/.
 final class DebugLog {
     static let shared = DebugLog()
 
@@ -25,7 +25,7 @@ final class DebugLog {
     /// A few app frames from the current call stack, to see what moved the cursor.
     static func shortStack() -> String {
         Thread.callStackSymbols.dropFirst(2)
-            .filter { $0.contains("Clipper") }
+            .filter { $0.contains("Applier") }
             .prefix(6)
             .map { line -> String in
                 let parts = line.split(separator: " ", omittingEmptySubsequences: true)
@@ -36,13 +36,13 @@ final class DebugLog {
 
     static var reportFolder: URL {
         FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Logs/Clipper", isDirectory: true)
+            .appendingPathComponent("Library/Logs/Applier", isDirectory: true)
     }
 
     func writeReport() -> URL? {
         var lines: [String] = []
         let stamp = ISO8601DateFormatter().string(from: Date())
-        lines.append("Clipper cursor bug report: \(stamp)")
+        lines.append("Applier cursor bug report: \(stamp)")
         if let tv = activeTextView {
             let ns = tv.string as NSString
             let sel = tv.selectedRange()

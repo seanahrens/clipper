@@ -2,7 +2,7 @@ import AppKit
 import Security
 import SwiftUI
 
-/// Keeps Clipper itself up to date from its GitHub releases.
+/// Keeps Applier itself up to date from its GitHub releases.
 ///
 /// Checks the latest release a little after launch and every few hours. A newer
 /// version is downloaded in the background and installed only if it is signed by
@@ -14,12 +14,12 @@ final class Updater: ObservableObject {
     static let shared = Updater()
 
     /// GitHub repository the releases come from.
-    static let repository = "seanahrens/clipper"
+    static let repository = "seanahrens/applier"
     /// Only apps signed by this Apple developer team are ever installed.
     static let teamID = "6YH2N2B7KM"
 
     @Published private(set) var checking = false
-    private var staged: URL?           // verified new Clipper.app, waiting to be swapped in
+    private var staged: URL?           // verified new Applier.app, waiting to be swapped in
     private var stagedVersion: String?
     private var timer: Timer?
     private var asked = false
@@ -30,7 +30,7 @@ final class Updater: ObservableObject {
 
     /// Which download this copy came from: the AI Safety edition updates from its own zip.
     static var assetName: String {
-        Bundle.main.object(forInfoDictionaryKey: "ClipperUpdateAsset") as? String ?? "Clipper.zip"
+        Bundle.main.object(forInfoDictionaryKey: "ApplierUpdateAsset") as? String ?? "Applier.zip"
     }
 
     /// The release feed. Test copies (app IDs ending in .test) may point it elsewhere.
@@ -73,15 +73,15 @@ final class Updater: ObservableObject {
             let release = try JSONDecoder().decode(Release.self, from: data)
             let version = release.tag_name.trimmingCharacters(in: CharacterSet(charactersIn: "vV"))
             guard Self.isNewer(version, than: Self.currentVersion) else {
-                if manual { info("You're up to date", "Clipper \(Self.currentVersion) is the newest version.") }
+                if manual { info("You're up to date", "Applier \(Self.currentVersion) is the newest version.") }
                 return
             }
             guard let asset = release.assets.first(where: { $0.name == Self.assetName }) else {
-                throw UpdateError("Clipper \(version) has no \(Self.assetName) download.")
+                throw UpdateError("Applier \(version) has no \(Self.assetName) download.")
             }
             guard asset.size < 100_000_000, let url = URL(string: asset.browser_download_url),
                   url.scheme == "https" || url.host == "127.0.0.1" || url.host == "localhost" else {
-                throw UpdateError("The download for Clipper \(version) doesn't look right.")
+                throw UpdateError("The download for Applier \(version) doesn't look right.")
             }
             let app = try await Self.download(url, version: version)
             staged = app
@@ -110,7 +110,7 @@ final class Updater: ObservableObject {
             throw UpdateError("The download answered \(http.statusCode).")
         }
         let fm = FileManager.default
-        let dir = fm.temporaryDirectory.appendingPathComponent("ClipperUpdate-\(UUID().uuidString)")
+        let dir = fm.temporaryDirectory.appendingPathComponent("ApplierUpdate-\(UUID().uuidString)")
         try fm.createDirectory(at: dir, withIntermediateDirectories: true)
         let zip = dir.appendingPathComponent("update.zip")
         try fm.moveItem(at: file, to: zip)
@@ -120,7 +120,7 @@ final class Updater: ObservableObject {
         try unzip.run()
         unzip.waitUntilExit()
         guard unzip.terminationStatus == 0 else { throw UpdateError("The download couldn't be unzipped.") }
-        let app = dir.appendingPathComponent("Clipper.app")
+        let app = dir.appendingPathComponent("Applier.app")
         try verify(app, version: version)
         return app
     }
@@ -130,7 +130,7 @@ final class Updater: ObservableObject {
         guard let id = Bundle.main.bundleIdentifier else { throw UpdateError("This copy has no app ID.") }
         var code: SecStaticCode?
         guard SecStaticCodeCreateWithPath(app as CFURL, [], &code) == errSecSuccess, let code else {
-            throw UpdateError("The download isn't a Clipper app.")
+            throw UpdateError("The download isn't an Applier app.")
         }
         var requirement: SecRequirement?
         // Developer ID only (not development or other certificates), our team, our app ID.
@@ -144,7 +144,7 @@ final class Updater: ObservableObject {
         }
         let flags = SecCSFlags(rawValue: kSecCSCheckAllArchitectures | kSecCSStrictValidate | kSecCSCheckNestedCode)
         guard SecStaticCodeCheckValidity(code, flags, requirement) == errSecSuccess else {
-            throw UpdateError("The download isn't signed by Clipper's developer, so it wasn't installed.")
+            throw UpdateError("The download isn't signed by Applier's developer, so it wasn't installed.")
         }
         let info = NSDictionary(contentsOf: app.appendingPathComponent("Contents/Info.plist"))
         guard info?["CFBundleShortVersionString"] as? String == version else {
@@ -160,8 +160,8 @@ final class Updater: ObservableObject {
         defer { asked = false }
         NSApp.requestUserAttention(.informationalRequest)
         let a = NSAlert()
-        a.messageText = "Clipper \(version) is ready"
-        var text = "Restart now to start using it. Your writing is saved first, then Clipper reopens.\n\nOr choose Later: it installs the next time you quit Clipper."
+        a.messageText = "Applier \(version) is ready"
+        var text = "Restart now to start using it. Your writing is saved first, then Applier reopens.\n\nOr choose Later: it installs the next time you quit Applier."
         if let notes = notes?.trimmingCharacters(in: .whitespacesAndNewlines), !notes.isEmpty {
             text = String(notes.prefix(400)) + (notes.count > 400 ? "…" : "") + "\n\n" + text
         }
@@ -174,15 +174,15 @@ final class Updater: ObservableObject {
         NSApp.terminate(nil)
     }
 
-    /// Swaps the verified new app into place. Called on Restart Now, or when Clipper quits.
+    /// Swaps the verified new app into place. Called on Restart Now, or when Applier quits.
     @discardableResult
     func installStaged() -> Bool {
         guard let staged else { return false }
         let current = Bundle.main.bundleURL
         guard !current.path.contains("/AppTranslocation/"),
               FileManager.default.isWritableFile(atPath: current.deletingLastPathComponent().path) else {
-            info("Clipper couldn't update itself",
-                 "Move Clipper into your Applications folder, then open it from there so it can install updates.")
+            info("Applier couldn't update itself",
+                 "Move Applier into your Applications folder, then open it from there so it can install updates.")
             self.staged = nil
             stagedVersion = nil
             return false
@@ -193,18 +193,39 @@ final class Updater: ObservableObject {
             stagedVersion = nil
             return true
         } catch {
-            info("Clipper couldn't update itself", "\(error.localizedDescription)")
+            info("Applier couldn't update itself", "\(error.localizedDescription)")
             return false
         }
     }
 
-    /// Opens the (new) app once this process has exited.
+    /// Opens the (new) app once this process has exited, at its new name if it was renamed on the way out.
     private static func relaunchAfterQuit() {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/sh")
-        p.arguments = ["-c", "while /bin/kill -0 \(getpid()) 2>/dev/null; do sleep 0.3; done; /usr/bin/open \"$0\"",
-                       Bundle.main.bundleURL.path]
+        p.arguments = ["-c", "while /bin/kill -0 \(getpid()) 2>/dev/null; do sleep 0.3; done; "
+                       + "if [ -d \"$0\" ]; then /usr/bin/open \"$0\"; else /usr/bin/open \"$1\"; fi",
+                       Bundle.main.bundleURL.path, renamedBundleURL.path]
         try? p.run()
+    }
+
+    // MARK: Renamed app
+
+    /// Copies installed before the rename are …/Clipper.app (or Applicata.app); updates
+    /// install in place, so the bundle keeps that name. Where Applier.app goes instead.
+    nonisolated static var renamedBundleURL: URL {
+        Bundle.main.bundleURL.deletingLastPathComponent().appendingPathComponent("Applier.app")
+    }
+
+    /// Renames an old-named bundle to Applier.app. Runs as the app quits, since renaming a
+    /// running app can break it. Does nothing if Applier.app already exists there.
+    nonisolated static func renameOldBundle() {
+        let current = Bundle.main.bundleURL, target = renamedBundleURL
+        let fm = FileManager.default
+        guard ["Clipper.app", "Applicata.app"].contains(current.lastPathComponent),
+              !current.path.contains("/AppTranslocation/"),
+              fm.fileExists(atPath: current.path), !fm.fileExists(atPath: target.path),
+              (try? fm.moveItem(at: current, to: target)) != nil else { return }
+        LSRegisterURL(target as CFURL, true)   // so Finder, the Dock and Open With see the new name
     }
 
     private func info(_ title: String, _ text: String) {
@@ -220,7 +241,7 @@ struct UpdateError: Error, CustomStringConvertible {
     init(_ d: String) { description = d }
 }
 
-/// Clipper › Check for Updates…
+/// Applier › Check for Updates…
 struct CheckForUpdatesMenuItem: View {
     @ObservedObject private var updater = Updater.shared
     var body: some View {

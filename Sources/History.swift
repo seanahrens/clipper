@@ -1,25 +1,29 @@
 import AppKit
 
 /// Save history: timestamped copies of each document, kept in
-/// ~/Library/Application Support/Clipper/History/<file name> (<id>)/.
+/// ~/Library/Application Support/Applier/History/<file name> (<id>)/.
 /// It lives apart from the document, so a bad save, a deleted file or a
 /// wiped project folder can't take the history with it. Nothing is ever
 /// deleted automatically; each copy is a plain .md file you can open.
 enum History {
-    /// ~/Library/Application Support/Clipper. Test builds (another bundle id) get their
+    /// ~/Library/Application Support/Applier. Test builds (another bundle id) get their
     /// own folder, so testing never touches the real library or history.
     static let supportFolder: URL = {
         let id = Bundle.main.bundleIdentifier ?? "unbundled"
-        // The app ID stays local.applicata from the app's earlier name, so settings carry over.
-        let name = id == "local.applicata" ? "Clipper" : "Clipper (\(id))"
+        // The app ID stays local.applicata from the app's first name, so settings and
+        // updates carry across renames.
+        let name = id == "local.applicata" ? "Applier" : "Applier (\(id))"
         let base = FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent("Library/Application Support", isDirectory: true)
         let folder = base.appendingPathComponent(name, isDirectory: true)
-        // The app was called Applicata until 0.2: move its folder (history, templates, packs) once.
-        let old = base.appendingPathComponent(name.replacingOccurrences(of: "Clipper", with: "Applicata"), isDirectory: true)
+        // The app was called Clipper until 0.3 (and Applicata before 0.2): move the
+        // newest earlier folder (history, templates, packs) into place once.
         let fm = FileManager.default
-        if fm.fileExists(atPath: old.path), !fm.fileExists(atPath: folder.path) {
-            try? fm.moveItem(at: old, to: folder)
+        if !fm.fileExists(atPath: folder.path) {
+            for oldName in ["Clipper", "Applicata"] {
+                let old = base.appendingPathComponent(name.replacingOccurrences(of: "Applier", with: oldName), isDirectory: true)
+                if fm.fileExists(atPath: old.path), (try? fm.moveItem(at: old, to: folder)) != nil { break }
+            }
         }
         return folder
     }()
@@ -27,7 +31,7 @@ enum History {
     static var root: URL { supportFolder.appendingPathComponent("History", isDirectory: true) }
 
     /// Posted after a new copy is saved, so the History panel can refresh.
-    static let didChange = Notification.Name("ClipperHistoryChanged")
+    static let didChange = Notification.Name("ApplierHistoryChanged")
 
     /// Minimum time between routine snapshots of the same document.
     static let interval: TimeInterval = 60

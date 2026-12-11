@@ -90,14 +90,14 @@ check(titledGroups.questionLevel == 2 && titledGroups.sections.count == 3, "titl
 
 // Template library helpers
 MainActor.assumeIsolated {
-    check(TemplateLibrary.resolve("github.com/seanahrens/clipper/packs/ai-safety")?.absoluteString
-          == "https://raw.githubusercontent.com/seanahrens/clipper/main/packs/ai-safety/", "github shorthand")
+    check(TemplateLibrary.resolve("github.com/seanahrens/applier/packs/ai-safety")?.absoluteString
+          == "https://raw.githubusercontent.com/seanahrens/applier/main/packs/ai-safety/", "github shorthand")
     check(TemplateLibrary.resolve("https://github.com/o/r/tree/dev/p/pack.json")?.absoluteString
           == "https://raw.githubusercontent.com/o/r/dev/p/", "github tree link with branch")
     check(TemplateLibrary.resolve("http://example.com/p") == nil && TemplateLibrary.resolve("http://localhost:8000/p") != nil,
           "plain http only for localhost")
     check(TemplateLibrary.resolve("file:///etc") == nil, "no file links")
-    let stripped = TemplateLibrary.stripAnswers("<!-- clipper-template: x/y v1 -->\n\nTitle\n\n# A\n## Q1 (10 chars)\n### help\nmy answer\n## Q2\nother\n")
+    let stripped = TemplateLibrary.stripAnswers("<!-- applier-template: x/y v1 -->\n\nTitle\n\n# A\n## Q1 (10 chars)\n### help\nmy answer\n## Q2\nother\n")
     check(stripped == "Title\n\n# A\n## Q1 (10 chars)\n### help\n\n## Q2\n", "strip answers \(stripped.debugDescription)")
 }
 let mk = TemplateMarker(pack: "ai-safety", template: "tailwind", version: 3)
@@ -108,11 +108,12 @@ let diff = TemplateDiff(document: "# A\n## Name\nx\n## Why? (500 chars)\ny\n## O
 check(diff.added == ["New q"] && diff.removed == ["Old q"] && diff.limits.count == 1, "template diff")
 MainActor.assumeIsolated {
     check(TemplateLibrary.webURL("https://example.org/form") != nil && TemplateLibrary.webURL("file:///Applications/Calculator.app") == nil
-          && TemplateLibrary.webURL("clipper://add-pack") == nil && TemplateLibrary.webURL("javascript:alert(1)") == nil, "only web links open")
+          && TemplateLibrary.webURL("applier://add-pack") == nil && TemplateLibrary.webURL("javascript:alert(1)") == nil, "only web links open")
 }
-check(TemplateMarker.find(in: "<!-- applicata-template: ai-safety/tailwind v2 -->\n# A\n")?.0.version == 2, "old applicata marker still recognized")
 check(Parser.documentTitle("# Sean's Project Tailwind: Funding Proposal\nOnly three…\n# To Do\n") == "Sean's Project Tailwind - Funding Proposal", "title from first heading, colon made file-safe")
-check(Parser.documentTitle("<!-- clipper-template: ai-safety/tailwind v1 -->\nProject Tailwind: Funding Proposal\n\nQuestions…\n# About you\n") == "Project Tailwind - Funding Proposal", "title skips marker, plain first line")
+check(TemplateMarker.find(in: "<!-- clipper-template: ai-safety/tailwind v2 -->\n# A\n")?.0.version == 2, "old clipper marker still recognized")
+check(TemplateMarker.find(in: "<!-- applicata-template: ai-safety/tailwind v2 -->\n# A\n")?.0.version == 2, "old applicata marker still recognized")
+check(Parser.documentTitle("<!-- applier-template: ai-safety/tailwind v1 -->\nProject Tailwind: Funding Proposal\n\nQuestions…\n# About you\n") == "Project Tailwind - Funding Proposal", "title skips marker, plain first line")
 check(Parser.documentTitle("\n\n") == nil && Parser.documentTitle(String(repeating: "word ", count: 30)) == nil, "no title for empty doc or long paragraph")
 check(Parser.documentTitle("# A/B test plan\n") == "A-B test plan", "slash made file-safe")
 check(Parser.documentTitle("# .hidden\n") == "hidden", "no hidden-file names")
@@ -132,8 +133,8 @@ for e in manifest.templates {
     check(tp.questionLevel == 2 && !tp.sections.isEmpty && tp.sections.allSatisfy { $0.chars == 0 } && Parser.documentTitle(text) != nil,
           "\(e.file): \(tp.sections.count) questions, \(tp.sections.filter(\.hasLimit).count) limits")
 }
-check(Parser.documentTitle("<!-- clipper-template: p/t v1 -->\n\n---\nname: X\napplication: https://a\n---\n\nReal Title\n\n# A\n") == "Real Title", "title skips the links header")
+check(Parser.documentTitle("<!-- applier-template: p/t v1 -->\n\n---\nname: X\napplication: https://a\n---\n\nReal Title\n\n# A\n") == "Real Title", "title skips the links header")
 check(Parser.documentTitle("Notes\n---\n") == "Notes", "a later --- isn't a header")
-let hdr = Parser.frontmatter("<!-- clipper-template: p/t v1 -->\n\n---\nname: X: Y\napplication: https://a.org/f\ngenerated: 2026-12-10\n---\nTitle\n")
+let hdr = Parser.frontmatter("<!-- applier-template: p/t v1 -->\n\n---\nname: X: Y\napplication: https://a.org/f\ngenerated: 2026-12-10\n---\nTitle\n")
 check(hdr["name"] == "X: Y" && hdr["application"] == "https://a.org/f" && hdr["generated"] == "2026-12-10", "links header read")
 check(Parser.frontmatter("Title\n---\na: b\n---\n").isEmpty && Parser.frontmatter("---\na: b\n").isEmpty, "no header unless at top and closed")

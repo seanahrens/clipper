@@ -1,8 +1,12 @@
-# App icon
+# App icon and wordmark
 
-The paperclip sailboat. Three versions of the same artwork, each tuned for its size:
-`large.svg` (512 px and up, full detail), `medium.svg` (128–256 px, the Dock) and
-`small.svg` (under 128 px, bold and simple). To rebuild `Resources/AppIcon.icns`:
+- `AppIcon.svg`: the app icon, pliers whose open handles form an A, on a dark tile. It's already
+  on the macOS icon grid (an 824 px tile in a 1024 px canvas).
+- `Applier-wordmark-transparent.svg`: the APPLIER wordmark, for light or dark backgrounds (README).
+- `Applier-wordmark-on-black.svg`: the same on a dark panel, for social previews and the like.
+- `wordmark.svg`: the transparent wordmark trimmed to its edges, shown in the welcome window.
+
+To rebuild `Resources/AppIcon.icns` (adds the macOS drop shadow at every size):
 
 ```bash
 cd Resources/Icon && swiftc render.swift -o /tmp/render && /tmp/render "$PWD" \

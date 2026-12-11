@@ -1,17 +1,17 @@
-# Clipper
+<h1><img src="Resources/Icon/Applier-wordmark-transparent.svg" alt="Applier" width="300"></h1>
 
 A Mac app for writing funding (or fellowship/job) applications that counts the characters or words in every answer as you type, marks which answers are done, and keeps every version of your work.
 
-![A Project Tailwind application in Clipper, partly filled in, with live character counts and a progress panel](docs/tailwind-application.jpg)
+![A Project Tailwind application in Applier, partly filled in, with live character counts and a progress panel](docs/tailwind-application.jpg)
 
-## Clipper for AI Safety
+## Applier for AI Safety
 
 The AI Safety edition opens with 25 forms from AI safety funders and programs ready to go, from
 Coefficient Giving's Project Tailwind to BlueDot's grants, SFF and Lightcone Commons. Each one has
 the form's questions and limits in order, so you pick a template and start writing. If a funder
 revises a form, your copy updates and points out what's different.
 
-**[Download Clipper for AI Safety](https://github.com/seanahrens/clipper/releases/latest/download/Clipper-AI-Safety.zip)** · free, for macOS 15 or later
+**[Download Applier for AI Safety](https://github.com/seanahrens/applier/releases/latest/download/Applier-AI-Safety.zip)** · free, for macOS 15 or later
 
 ![The welcome window listing the AI Safety Applications templates](docs/welcome-window.jpg)
 
@@ -51,25 +51,25 @@ into a template in a minute (see **How it works** below).
 
 | | |
 |---|---|
-| **[Download Clipper for AI Safety](https://github.com/seanahrens/clipper/releases/latest/download/Clipper-AI-Safety.zip)** | With all 25 AI safety application forms built in. |
-| [Download Clipper](https://github.com/seanahrens/clipper/releases/latest/download/Clipper.zip) | The same app without the AI safety forms. |
+| **[Download Applier for AI Safety](https://github.com/seanahrens/applier/releases/latest/download/Applier-AI-Safety.zip)** | With all 25 AI safety application forms built in. |
+| [Download Applier](https://github.com/seanahrens/applier/releases/latest/download/Applier.zip) | The same app without the AI safety forms. |
 
 Needs macOS 15 (Sequoia) or later. Works on Apple silicon and Intel Macs.
 
-To install, unzip the download and drag **Clipper** into your **Applications** folder.
+To install, unzip the download and drag **Applier** into your **Applications** folder.
 It's signed and notarized by Apple, so it opens with a normal double-click.
-Clipper keeps itself up to date: when a new version is out, it downloads it in the
+Applier keeps itself up to date: when a new version is out, it downloads it in the
 background and asks whether to restart now or install it the next time you quit.
 
-Not applying in AI safety? Clipper works for any application: grants, fellowships, jobs or
+Not applying in AI safety? Applier works for any application: grants, fellowships, jobs or
 programs. Paste in any form's questions, or have an AI convert it for you (see below).
 
-### Already have Clipper? Add the AI Safety pack
+### Already have Applier? Add the AI Safety pack
 
 In the welcome window, click **Add Template Pack…** and paste:
 
 ```
-github.com/seanahrens/clipper/packs/ai-safety
+github.com/seanahrens/applier/packs/ai-safety
 ```
 
 ## How it works
@@ -92,12 +92,12 @@ I've spent five years building tools for researchers...
 - **Copy All** in the toolbar copies the whole application, ready to paste into the real form.
 - Everything is a plain Markdown file you own. Every change is saved automatically, and a
   History panel keeps a copy of every version.
-- **Help › Clipper Help** explains everything, including a prompt you can give ChatGPT,
+- **Help › Applier Help** explains everything, including a prompt you can give ChatGPT,
   Claude or Gemini to turn any form (a link, PDF or saved web page) into a template.
 
 ## Template packs
 
-A pack is a folder of templates that Clipper keeps up to date. When a funder changes their
+A pack is a folder of templates that Applier keeps up to date. When a funder changes their
 form, the pack's maintainer updates the template, every installed copy picks it up within a few
 hours, and anyone who already started an application from the old version sees a banner
 listing the questions that were added, removed or given new limits.
@@ -109,7 +109,7 @@ A pack folder holds a `pack.json` and one `.md` file per template:
   "id": "ai-safety",
   "name": "AI Safety Applications",
   "description": "Application forms for AI safety funding and programs.",
-  "homepage": "https://github.com/seanahrens/clipper/tree/main/packs/ai-safety",
+  "homepage": "https://github.com/seanahrens/applier/tree/main/packs/ai-safety",
   "templates": [
     {
       "file": "tailwind.md",
@@ -131,7 +131,7 @@ A pack folder holds a `pack.json` and one `.md` file per template:
   `github.com/<owner>/<repo>/<folder>` (the `main` branch) or
   `github.com/<owner>/<repo>/tree/<branch>/<folder>`.
 - **Moving a pack:** set `"source"` in `pack.json` to the new location; installed copies follow it.
-- **Share a one-click link:** `clipper://add-pack?source=github.com/<owner>/<repo>/<folder>`
+- **Share a one-click link:** `applier://add-pack?source=github.com/<owner>/<repo>/<folder>`
   (many chat apps won't make custom links clickable, so share the plain address too).
 
 Suggestions for the AI Safety pack are welcome: open an issue or a pull request against
@@ -140,10 +140,10 @@ Suggestions for the AI Safety pack are welcome: open an issue or a pull request 
 ## Building from source
 
 ```bash
-./build.sh                     # build/Clipper.app
-EDITION=ai-safety ./build.sh   # build/ai-safety/Clipper.app
-./install.sh                   # install to /Applications (asks before restarting a running Clipper)
-./release.sh                   # signed, notarized dist/Clipper.zip and dist/Clipper-AI-Safety.zip
+./build.sh                     # build/Applier.app
+EDITION=ai-safety ./build.sh   # build/ai-safety/Applier.app
+./install.sh                   # install to /Applications (asks before restarting a running Applier)
+./release.sh                   # signed, notarized dist/Applier.zip, dist/Applier-AI-Safety.zip, and Clipper*.zip for pre-rename copies
                                # bump VERSION first; publishing a GitHub release with them updates everyone
 ```
 
@@ -151,9 +151,9 @@ An edition is the standard app plus `editions/<name>.json`, which names packs fr
 bundle and keep updated. Requires the Xcode command-line tools.
 
 Try a build as a brand-new user would (separate app ID, fresh settings, never touches your real
-Clipper): `scripts/test-copy.sh`, and `scripts/test-copy.sh --clean` afterwards.
+Applier): `scripts/test-copy.sh`, and `scripts/test-copy.sh --clean` afterwards.
 
-Tests: `swiftc Sources/Parser.swift Sources/Templates.swift Sources/DebugLog.swift Sources/History.swift Sources/Updater.swift Tests/main.swift -o /tmp/clipper-tests && /tmp/clipper-tests`
+Tests: `swiftc Sources/Parser.swift Sources/Templates.swift Sources/DebugLog.swift Sources/History.swift Sources/Updater.swift Tests/main.swift -o /tmp/applier-tests && /tmp/applier-tests`
 
 The app's text uses the [Merriweather](https://fonts.google.com/specimen/Merriweather) typeface,
 under the SIL Open Font License (`Resources/Fonts/Merriweather-OFL.txt`).

@@ -62,7 +62,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Posted when the app goes to the background or quits: editors with unsaved typing save right away.
-    static let flushNotification = Notification.Name("ClipperFlushSaves")
+    static let flushNotification = Notification.Name("ApplierFlushSaves")
 
     // MARK: Open/Save panels start in the folder of the last file you worked on.
     private static let lastFolderKey = "LastDocumentFolder"
@@ -79,7 +79,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool { false }
 
     func applicationWillFinishLaunching(_ notification: Notification) {
-        // clipper://add-pack?source=… links (handled here so SwiftUI doesn't open a window for them).
+        // applier://add-pack?source=… links (handled here so SwiftUI doesn't open a window for them).
         NSAppleEventManager.shared().setEventHandler(
             self, andSelector: #selector(handleURLEvent(_:reply:)),
             forEventClass: AEEventClass(kInternetEventClass), andEventID: AEEventID(kAEGetURL))
@@ -103,7 +103,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func handleURLEvent(_ event: NSAppleEventDescriptor, reply: NSAppleEventDescriptor) {
         guard let s = event.paramDescriptor(forKeyword: keyDirectObject)?.stringValue,
               let url = URL(string: s) else { return }
-        if url.scheme == "clipper", url.host == "update-ready" {
+        if TemplateLibrary.linkSchemes.contains(url.scheme?.lowercased() ?? ""), url.host == "update-ready" {
             Task { @MainActor in self.askToRestartForUpdate() }
             return
         }
@@ -112,7 +112,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: Updates installed by install.sh
 
-    /// install.sh leaves this file when you choose Restart Now, so it reopens Clipper after updating.
+    /// install.sh leaves this file when you choose Restart Now, so it reopens Applier after updating.
     static var restartFlag: URL { History.supportFolder.appendingPathComponent("restart-requested") }
     private var askingToRestart = false
 
@@ -123,8 +123,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         defer { askingToRestart = false }
         NSApp.requestUserAttention(.informationalRequest)
         let a = NSAlert()
-        a.messageText = "A new version of Clipper is ready"
-        a.informativeText = "Restart now to start using it. Your writing is saved first, then Clipper reopens.\n\nOr choose Later: the update installs the next time you quit Clipper."
+        a.messageText = "A new version of Applier is ready"
+        a.informativeText = "Restart now to start using it. Your writing is saved first, then Applier reopens.\n\nOr choose Later: the update installs the next time you quit Applier."
         a.addButton(withTitle: "Later")        // default, so a stray Return while typing is harmless
         a.addButton(withTitle: "Restart Now")
         guard a.runModal() == .alertSecondButtonReturn else { return }
@@ -164,11 +164,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         NotificationCenter.default.post(name: Self.flushNotification, object: nil)
         MainActor.assumeIsolated { Updater.shared.installStaged() } // an update you chose to install later
+        Updater.renameOldBundle()
     }
 }
 
 @main
-struct ClipperApp: App {
+struct ApplierApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     var body: some Scene {
@@ -189,13 +190,13 @@ struct ClipperApp: App {
             }
         }
 
-        Window("Clipper Help", id: "help") {
+        Window("Applier Help", id: "help") {
             HelpView()
         }
         .defaultSize(width: 860, height: 600)
 
         // Shown at launch instead of an Open panel (documents must stay the first scene).
-        Window("Welcome to Clipper", id: "welcome") {
+        Window("Welcome to Applier", id: "welcome") {
             WelcomeView()
         }
         .windowResizability(.contentSize)
@@ -338,7 +339,7 @@ struct ContentView: View {
                     Button { openWindow(id: "help") } label: {
                         Label("Help", systemImage: "questionmark.circle")
                     }
-                    .help("How Clipper works")
+                    .help("How Applier works")
                 }
                 ToolbarItem {
                     Button { showInspector.toggle() } label: {

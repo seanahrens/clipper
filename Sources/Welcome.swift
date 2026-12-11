@@ -60,23 +60,26 @@ struct WelcomeView: View {
         }
     }
 
-    /// The paperclip sailboat on its own, without the app icon's blue tile.
-    static let glyph: NSImage = Bundle.main.url(forResource: "glyph", withExtension: "svg")
-        .flatMap(NSImage.init(contentsOf:)) ?? NSApp.applicationIconImage
+    /// The APPLIER wordmark (orange lettering over the pliers), transparent so it suits light and dark.
+    static let wordmark: NSImage? = Bundle.main.url(forResource: "wordmark", withExtension: "svg")
+        .flatMap(NSImage.init(contentsOf:))
 
     private var header: some View {
         HStack(alignment: .center, spacing: 14) {
-            Image(nsImage: Self.glyph)
-                .resizable().scaledToFit().frame(width: 46, height: 50)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Clipper").font(AppFont.ui(24, .heavy))
+            VStack(alignment: .leading, spacing: 8) {
+                if let mark = Self.wordmark {
+                    Image(nsImage: mark).resizable().scaledToFit().frame(height: 46)
+                        .accessibilityLabel("Applier")
+                } else {
+                    Text("Applier").font(AppFont.ui(24, .heavy))
+                }
                 Text(TemplateLibrary.edition?.name ?? "Write applications with live character counts for every question.")
                     .font(AppFont.ui(12))
                     .foregroundStyle(.secondary)
             }
             Spacer()
             Button { openWindow(id: "help") } label: {
-                Label("How Clipper works", systemImage: "questionmark.circle").font(AppFont.ui(12))
+                Label("How Applier works", systemImage: "questionmark.circle").font(AppFont.ui(12))
             }
             .buttonStyle(.link)
         }
@@ -201,7 +204,7 @@ struct WelcomeView: View {
             Image(systemName: "folder").font(.system(size: 44)).foregroundStyle(Color.accentColor)
             Text("Open an application you've already started").font(AppFont.ui(14, .bold))
                 .multilineTextAlignment(.center)
-            Text("Clipper opens Markdown (.md) and plain text files. You can also drag a file onto Clipper's icon in the Dock.")
+            Text("Applier opens Markdown (.md) and plain text files. You can also drag a file onto Applier's icon in the Dock.")
                 .font(AppFont.ui(12)).foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 280)
