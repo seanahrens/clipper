@@ -17,6 +17,7 @@ cp Info.plist "$APP/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$APP/Contents/Info.plist"
 cp -R Resources/Fonts "$APP/Contents/Resources/Fonts"
 cp -R Resources/Templates "$APP/Contents/Resources/Templates"
+cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 
 if [ -n "$EDITION" ]; then
   ED="editions/$EDITION.json"
@@ -34,5 +35,13 @@ for arch in arm64 x86_64; do
 done
 lipo -create "$TMP/Clipper-arm64" "$TMP/Clipper-x86_64" -output "$APP/Contents/MacOS/Clipper"
 rm -rf "$TMP"
-codesign --force --sign - "$APP" >/dev/null
-echo "Built $APP ($VERSION${EDITION:+, edition $EDITION})"
+# Sign with your Developer ID if this Mac has one (needed for notarization), otherwise ad hoc.
+SIGN_ID="${SIGN_ID:-$(security find-identity -v -p codesigning 2>/dev/null | grep -o '"Developer ID Application: [^"]*"' | head -1 | tr -d '"')}"
+if [ -n "$SIGN_ID" ]; then
+  codesign --force --options runtime --timestamp --sign "$SIGN_ID" "$APP"
+  SIGNED="signed: $SIGN_ID"
+else
+  codesign --force --sign - "$APP" >/dev/null
+  SIGNED="ad hoc signature"
+fi
+echo "Built $APP ($VERSION${EDITION:+, edition $EDITION}; $SIGNED)"

@@ -8,3 +8,8 @@ Project Tailwind Funding Proposal.md
 sample.md
 
 .DS_Store
+
+# Signing
+*.certSigningRequest
+*.cer
+Paperclip sailboat icon-project.zip

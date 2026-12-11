@@ -294,7 +294,7 @@ final class TemplateLibrary: ObservableObject {
         var files: [String: Data] = [:]
         for e in m.templates { files[e.file] = try Data(contentsOf: folder.appendingPathComponent(e.file)) }
         var state = PackState(source: source.flatMap(Self.resolve)?.absoluteString)
-        try write(m, files: files, state: &state, previous: nil)
+        _ = try write(m, files: files, state: &state, previous: nil)
     }
 
     private func write(_ m: PackManifest, files: [String: Data], state: inout PackState,
