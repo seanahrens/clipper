@@ -81,7 +81,8 @@ A pack folder holds a `pack.json` and one `.md` file per template:
 
 - **To update a template**, edit its `.md` file and increase its `version`. Put a short summary
   in `note`; people see it in the update banner.
-- **To add a template**, add the file and a new entry.
+- **To add a template**, add the file and a new entry. Everyone who has the pack is subscribed:
+  it appears in their Templates tab, marked **New**, within a few hours of your push.
 - **Hosting:** any https folder works. On GitHub, people add a pack with
   `github.com/<owner>/<repo>/<folder>` (the `main` branch) or
   `github.com/<owner>/<repo>/tree/<branch>/<folder>`.
@@ -105,7 +106,10 @@ EDITION=ai-safety ./build.sh   # build/ai-safety/Clipper.app
 An edition is the standard app plus `editions/<name>.json`, which names packs from `packs/` to
 bundle and keep updated. Requires the Xcode command-line tools.
 
-Tests: `swiftc Sources/Parser.swift Sources/Templates.swift Sources/DebugLog.swift Sources/History.swift Tests/main.swift -o /tmp/clipper-tests && /tmp/clipper-tests`
+Try a build as a brand-new user would (separate app ID, fresh settings, never touches your real
+Clipper): `scripts/test-copy.sh`, and `scripts/test-copy.sh --clean` afterwards.
+
+Tests: `swiftc Sources/Parser.swift Sources/Templates.swift Sources/DebugLog.swift Sources/History.swift Sources/Updater.swift Tests/main.swift -o /tmp/clipper-tests && /tmp/clipper-tests`
 
 The app's text uses the [Merriweather](https://fonts.google.com/specimen/Merriweather) typeface,
 under the SIL Open Font License (`Resources/Fonts/Merriweather-OFL.txt`).

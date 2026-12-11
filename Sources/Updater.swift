@@ -133,7 +133,12 @@ final class Updater: ObservableObject {
             throw UpdateError("The download isn't a Clipper app.")
         }
         var requirement: SecRequirement?
-        let text = "anchor apple generic and identifier \"\(id)\" and certificate leaf[subject.OU] = \"\(teamID)\""
+        // Developer ID only (not development or other certificates), our team, our app ID.
+        let text = "anchor apple generic"
+            + " and certificate 1[field.1.2.840.113635.100.6.2.6] exists"      // Developer ID CA
+            + " and certificate leaf[field.1.2.840.113635.100.6.1.13] exists"  // Developer ID Application
+            + " and certificate leaf[subject.OU] = \"\(teamID)\""
+            + " and identifier \"\(id)\""
         guard SecRequirementCreateWithString(text as CFString, [], &requirement) == errSecSuccess else {
             throw UpdateError("Couldn't set up the signature check.")
         }

@@ -259,7 +259,7 @@ struct WelcomeView: View {
                     HStack(spacing: 6) {
                         Text(t.name).font(AppFont.ui(13, .bold)).multilineTextAlignment(.leading)
                         if library.isFresh(t) {
-                            Text("Updated").font(AppFont.ui(10, .bold))
+                            Text(library.isNew(t) ? "New" : "Updated").font(AppFont.ui(10, .bold))
                                 .padding(.horizontal, 6).padding(.vertical, 1)
                                 .background(Capsule().fill(Color.green.opacity(0.2)))
                                 .foregroundStyle(.green)

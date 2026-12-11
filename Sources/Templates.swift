@@ -90,6 +90,7 @@ struct PackState: Codable {
     var lastChecked: Date?
     var lastError: String?
     var updated: [String: Date] = [:]  // template id -> when this Mac last received a new version
+    var added: [String: Date]?         // template id -> when it first arrived in an update (shown as New)
 }
 
 enum PackError: LocalizedError {
@@ -175,6 +176,13 @@ final class TemplateLibrary: ObservableObject {
     func current(for marker: TemplateMarker) -> TemplateItem? {
         guard let pack = packs.first(where: { $0.id == marker.pack }) else { return nil }
         return templates(in: pack).first { $0.entry?.id == marker.template }
+    }
+
+    /// A template that arrived in a pack update recently (rather than a new version of one you had).
+    func isNew(_ item: TemplateItem) -> Bool {
+        guard case .pack(let id) = item.source, let e = item.entry,
+              let when = packs.first(where: { $0.id == id })?.state.added?[e.id] else { return false }
+        return Date().timeIntervalSince(when) < Self.freshFor
     }
 
     func isFresh(_ item: TemplateItem) -> Bool {
@@ -311,10 +319,12 @@ final class TemplateLibrary: ObservableObject {
             if previous != nil, before == nil || e.version > (before?.version ?? 0) {
                 changed.append(e.id)
                 state.updated[e.id] = Date()
+                if before == nil { state.added = (state.added ?? [:]).merging([e.id: Date()]) { $1 } }
             }
             try files[e.file]?.write(to: staging.appendingPathComponent(e.file))
         }
         state.updated = state.updated.filter { id, _ in m.templates.contains { $0.id == id } }
+        state.added = state.added?.filter { id, _ in m.templates.contains { $0.id == id } }
         state.lastChecked = Date()
         state.lastError = nil
         try JSONEncoder().encode(m).write(to: staging.appendingPathComponent("pack.json"))
