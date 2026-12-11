@@ -103,7 +103,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func handleURLEvent(_ event: NSAppleEventDescriptor, reply: NSAppleEventDescriptor) {
         guard let s = event.paramDescriptor(forKeyword: keyDirectObject)?.stringValue,
               let url = URL(string: s) else { return }
+        if url.scheme == "clipper", url.host == "update-ready" {
+            Task { @MainActor in self.askToRestartForUpdate() }
+            return
+        }
         Task { @MainActor in TemplateLibrary.shared.handle(link: url) }
+    }
+
+    // MARK: Updates installed by install.sh
+
+    /// install.sh leaves this file when you choose Restart Now, so it reopens Clipper after updating.
+    static var restartFlag: URL { History.supportFolder.appendingPathComponent("restart-requested") }
+    private var askingToRestart = false
+
+    /// A newer build is waiting: ask instead of quitting mid-sentence.
+    @MainActor func askToRestartForUpdate() {
+        guard !askingToRestart else { return }
+        askingToRestart = true
+        defer { askingToRestart = false }
+        NSApp.requestUserAttention(.informationalRequest)
+        let a = NSAlert()
+        a.messageText = "A new version of Clipper is ready"
+        a.informativeText = "Restart now to start using it. Your writing is saved first, then Clipper reopens.\n\nOr choose Later: the update installs the next time you quit Clipper."
+        a.addButton(withTitle: "Later")        // default, so a stray Return while typing is harmless
+        a.addButton(withTitle: "Restart Now")
+        guard a.runModal() == .alertSecondButtonReturn else { return }
+        try? FileManager.default.createDirectory(at: History.supportFolder, withIntermediateDirectories: true)
+        FileManager.default.createFile(atPath: Self.restartFlag.path, contents: nil)
+        NSApp.terminate(nil)
     }
 
     private var updateTimer: Timer?
