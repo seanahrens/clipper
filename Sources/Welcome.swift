@@ -12,9 +12,14 @@ struct WelcomeView: View {
     /// The last tab you chose, kept across launches and reopenings.
     @State private var addingPack = false
     @State private var packLink = ""
-    /// The welcome window opens by itself at launch; only then should restored
-    /// documents close it. Opened later from the File menu, it stays.
-    private static var launchCheckDone = false
+    /// Document windows already open when this window appeared. Only a document
+    /// that comes to the front *after* that (opened from here, from Finder, or
+    /// restored at launch) closes the welcome window; the one you were writing in
+    /// when you chose New from Template doesn't.
+    @State private var documentsAtAppear: Set<ObjectIdentifier> = []
+    /// When the app finished launching. The welcome window opens by itself at launch,
+    /// and only then should documents restored from last time close it.
+    static var launchedAt = Date()
 
 
     var body: some View {
@@ -41,7 +46,8 @@ struct WelcomeView: View {
         // Close the welcome window as soon as any document window is in front
         // (opened here, from Finder, or restored from last time).
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { note in
-            if let w = note.object as? NSWindow, NSDocumentController.shared.document(for: w) != nil {
+            if let w = note.object as? NSWindow, NSDocumentController.shared.document(for: w) != nil,
+               !documentsAtAppear.contains(ObjectIdentifier(w)) {
                 dismissWindow(id: "welcome")
             }
         }
@@ -51,8 +57,12 @@ struct WelcomeView: View {
             recents = NSDocumentController.shared.recentDocumentURLs
                 .filter { FileManager.default.fileExists(atPath: $0.path) }
                 .prefix(10).map { $0 }
-            if !Self.launchCheckDone {
-                Self.launchCheckDone = true
+            documentsAtAppear = Set(NSApp.windows
+                .filter { $0.isVisible && NSDocumentController.shared.document(for: $0) != nil }
+                .map(ObjectIdentifier.init))
+            // Only right after launch: opened later (File › New from Template, or a
+            // first open after launching Clipper by opening a file), it stays.
+            if Date().timeIntervalSince(Self.launchedAt) < 3 {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                     if !NSDocumentController.shared.documents.isEmpty { dismissWindow(id: "welcome") }
                 }
@@ -75,6 +85,10 @@ struct WelcomeView: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
+            Button { openWindow(id: "bug-report") } label: {
+                Label("Report a Bug", systemImage: "ladybug").font(AppFont.ui(12))
+            }
+            .buttonStyle(.link)
             Button { openWindow(id: "help") } label: {
                 Label("How Clipper works", systemImage: "questionmark.circle").font(AppFont.ui(12))
             }

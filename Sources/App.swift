@@ -136,6 +136,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var updateTimer: Timer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        WelcomeView.launchedAt = Date()
         Task { @MainActor in
             let lib = TemplateLibrary.shared
             lib.seedEdition()
@@ -184,10 +185,15 @@ struct ClipperApp: App {
                 HelpMenuItem()
             }
             CommandGroup(after: .help) {
-                Button("Report Cursor Bug") { DebugLog.reportBug() }
-                    .keyboardShortcut("b", modifiers: [.command, .shift])
+                BugReportMenuItem()
             }
         }
+
+        Window("Report a Bug", id: "bug-report") {
+            BugReportView()
+        }
+        .windowResizability(.contentSize)
+        .defaultPosition(.center)
 
         Window("Clipper Help", id: "help") {
             HelpView()
@@ -333,6 +339,12 @@ struct ContentView: View {
                               systemImage: copied ? "checkmark" : "doc.on.doc")
                     }
                     .help("Copy the whole application, ready to paste anywhere")
+                }
+                ToolbarItem {
+                    Button { openWindow(id: "bug-report") } label: {
+                        Label("Report a Bug", systemImage: "ladybug")
+                    }
+                    .help("Something went wrong? Tell us about it")
                 }
                 ToolbarItem {
                     Button { openWindow(id: "help") } label: {

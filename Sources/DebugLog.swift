@@ -1,8 +1,8 @@
 import AppKit
 
 /// A rolling in-memory log of clicks, cursor moves and editor updates.
-/// Nothing is written to disk until you press "Report Cursor Bug", which saves
-/// the recent history to ~/Library/Logs/Clipper/.
+/// Nothing is written to disk until you send a bug report (Help › Report a Bug…),
+/// which can include it; reports are saved to ~/Library/Logs/Clipper/.
 final class DebugLog {
     static let shared = DebugLog()
 
@@ -39,54 +39,8 @@ final class DebugLog {
             .appendingPathComponent("Library/Logs/Clipper", isDirectory: true)
     }
 
-    func writeReport() -> URL? {
-        var lines: [String] = []
-        let stamp = ISO8601DateFormatter().string(from: Date())
-        lines.append("Clipper cursor bug report: \(stamp)")
-        if let tv = activeTextView {
-            let ns = tv.string as NSString
-            let sel = tv.selectedRange()
-            lines.append("Editor: length=\(ns.length) selection=\(NSStringFromRange(sel)) firstResponder=\(tv.window?.firstResponder === tv) windowKey=\(tv.window?.isKeyWindow ?? false)")
-            lines.append("Window: \(tv.window?.title ?? "-")")
-            if sel.location <= ns.length {
-                let line = ns.lineRange(for: NSRange(location: sel.location, length: 0))
-                lines.append("Cursor line: \(ns.substring(with: line).trimmingCharacters(in: .newlines))")
-            }
-        }
-        lines.append("Mismatches in this log: \(entries.filter { $0.contains("⚠️") }.count)")
-        lines.append(String(repeating: "-", count: 60))
-        lines.append(contentsOf: entries)
-
-        let folder = Self.reportFolder
-        let safeStamp = stamp.replacingOccurrences(of: ":", with: "-")
-        let url = folder.appendingPathComponent("cursor-bug-\(safeStamp).log")
-        do {
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try lines.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
-            return url
-        } catch {
-            return nil
-        }
-    }
-
-    /// Saves a report and tells the user where it went.
-    @MainActor
-    static func reportBug() {
-        shared.add("=== REPORT BUTTON PRESSED ===")
-        let alert = NSAlert()
-        if let url = shared.writeReport() {
-            alert.messageText = "Bug report saved"
-            alert.informativeText = "Saved to \(url.path). Tell Claude it happened and it will read the report."
-            alert.addButton(withTitle: "OK")
-            alert.addButton(withTitle: "Show in Finder")
-            if alert.runModal() == .alertSecondButtonReturn {
-                NSWorkspace.shared.activateFileViewerSelecting([url])
-            }
-        } else {
-            alert.messageText = "Couldn't save the bug report"
-            alert.runModal()
-        }
-    }
+    /// The rolling log, oldest first, for a bug report.
+    func recentEntries() -> [String] { entries }
 
     /// Logs every left click in the app with the view it landed on, so clicks
     /// that never reach the editor show up too.
